@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Remove Meal</title>
+</head>
+<body>
+    <main>
+        <h1>Remove Meal</h1>
+
+        <p>
+            Are you sure you want to remove
+            <strong>{{ entry.recipe.title }}</strong>
+            from your weekly meal plan?
+        </p>
+
+        <form method="post">
+            {% csrf_token %}
+            <button type="submit">Yes, Remove Meal</button>
+        </form>
+
+        <p>
+            <a href="{% url 'planner:detail' entry.meal_plan_id %}">
+                Cancel
+            </a>
+        </p>
+    </main>
+</body>
+</html>

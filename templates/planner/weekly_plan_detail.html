@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weekly Meal Plan</title>
+</head>
+<body>
+    <main>
+        <h1>Weekly Meal Plan</h1>
+
+        <p>
+            Week starting: {{ meal_plan.week_start_date }}
+        </p>
+
+        {% if messages %}
+            {% for message in messages %}
+                <p>{{ message }}</p>
+            {% endfor %}
+        {% endif %}
+
+        <p>
+            <a href="{% url 'planner:add-meal' meal_plan.pk %}">
+                Add Meal
+            </a>
+        </p>
+
+        <p>
+            <a href="{% url 'planner:shopping-list' meal_plan.pk %}">
+                View Shopping List
+            </a>
+        </p>
+
+        {% for day in days %}
+            <section>
+                <h2>{{ day.date|date:"l, d F Y" }}</h2>
+
+                {% if day.entries %}
+                    {% for entry in day.entries %}
+                        <article>
+                            <h3>{{ entry.get_meal_type_display }}</h3>
+
+                            <p>
+                                <a href="{% url 'recipes:detail' entry.recipe.pk %}">
+                                    {{ entry.recipe.title }}
+                                </a>
+                            </p>
+
+                            <p>Servings: {{ entry.servings }}</p>
+
+                            <p>
+                                <a href="{% url 'planner:delete-meal' entry.pk %}">
+                                    Remove Meal
+                                </a>
+                            </p>
+                        </article>
+                    {% endfor %}
+                {% else %}
+                    <p>No meals planned for this day.</p>
+                {% endif %}
+            </section>
+            <hr>
+        {% endfor %}
+
+        <p>
+            <a href="{% url 'planner:list' %}">Back to My Meal Plans</a>
+        </p>
+    </main>
+</body>
+</html>

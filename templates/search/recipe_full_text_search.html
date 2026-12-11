@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recipe Search - Recipe Sharing Platform</title>
+</head>
+<body>
+    <h1>Search Recipes</h1>
+
+    <p>Find recipes by title, description, or ingredients.</p>
+
+    <p>
+        <a href="{% url 'home' %}">Back to Home</a>
+        |
+        <a href="{% url 'search:ingredient-search' %}">
+            Search by Ingredients
+        </a>
+    </p>
+
+    <section>
+        <h2>Recipe Full-Text Search</h2>
+
+        <form method="get" action="{% url 'search:recipe-full-text-search' %}">
+            <div>
+                {{ form.query.label_tag }}
+                {{ form.query }}
+
+                {% if form.query.help_text %}
+                    <small>{{ form.query.help_text }}</small>
+                {% endif %}
+
+                {% for error in form.query.errors %}
+                    <p>{{ error }}</p>
+                {% endfor %}
+            </div>
+
+            {% for error in form.non_field_errors %}
+                <p>{{ error }}</p>
+            {% endfor %}
+
+            <button type="submit">Search Recipes</button>
+        </form>
+    </section>
+
+    {% if form.is_bound and form.is_valid %}
+        <section>
+            <h2>Search Results</h2>
+
+            {% if results %}
+                <p>Found {{ results|length }} matching recipe(s).</p>
+
+                {% for recipe in results %}
+                    <article>
+                        <h3>
+                            <a href="{% url 'recipes:detail' recipe.pk %}">
+                                {{ recipe.title }}
+                            </a>
+                        </h3>
+
+                        <p>{{ recipe.description }}</p>
+                        <p>Author: {{ recipe.author.full_name }}</p>
+                        <p>Visibility: {{ recipe.get_visibility_display }}</p>
+                        <p>Preparation: {{ recipe.preparation_time }} minutes</p>
+                        <p>Cooking: {{ recipe.cooking_time }} minutes</p>
+                        <p>Servings: {{ recipe.servings }}</p>
+
+                        <h4>Ingredients</h4>
+
+                        <ul>
+                            {% for item in recipe.recipe_ingredients.all %}
+                                <li>
+                                    {{ item.quantity }}
+                                    {{ item.get_unit_display }}
+                                    {{ item.ingredient.name }}
+                                    {% if item.notes %}
+                                        ({{ item.notes }})
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+
+                        <p>
+                            <a href="{% url 'recipes:detail' recipe.pk %}">
+                                View Recipe
+                            </a>
+                        </p>
+                    </article>
+
+                    <hr>
+                {% endfor %}
+            {% else %}
+                <p>No matching recipes found. Try another search term.</p>
+            {% endif %}
+        </section>
+    {% endif %}
+</body>
+</html>

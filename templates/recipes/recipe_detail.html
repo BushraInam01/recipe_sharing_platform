@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ recipe.title }} | Recipe Sharing Platform</title>
+
+    <style>
+        @media print {
+            @page {
+                margin: 1.5cm;
+            }
+
+            body {
+                font-family: Georgia, serif;
+                color: #000;
+                background: #fff;
+                font-size: 12pt;
+            }
+
+            main {
+                width: 100%;
+                margin: 0;
+                padding: 0;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            h1, h2 {
+                color: #000;
+                page-break-after: avoid;
+            }
+
+            li {
+                margin-bottom: 8px;
+                page-break-inside: avoid;
+            }
+
+            p {
+                line-height: 1.5;
+            }
+        }
+
+        @media screen {
+            .print-button {
+                margin-bottom: 16px;
+                padding: 8px 16px;
+                cursor: pointer;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <div class="no-print">
+            <p>
+                <a href="{% url 'home' %}">Back to Home</a>
+            </p>
+
+            <button
+                type="button"
+                class="print-button"
+                onclick="window.print()"
+            >
+                Print Recipe
+            </button>
+
+            {% if user.is_authenticated %}
+                <p>
+                    <a href="{% url 'recipes:saved' %}">Saved Recipes</a>
+                </p>
+
+                {% if user.id == recipe.author_id %}
+                    <p>
+                        <a href="{% url 'recipes:my-recipes' %}">My Recipes</a>
+                    </p>
+                {% endif %}
+
+                {% if saved_recipe %}
+                    <form method="post" action="{% url 'recipes:unsave' saved_recipe.pk %}">
+                        {% csrf_token %}
+                        <button type="submit">Remove from Saved Recipes</button>
+                    </form>
+                {% else %}
+                    <form method="post" action="{% url 'recipes:save' recipe.pk %}">
+                        {% csrf_token %}
+                        <button type="submit">Save Recipe</button>
+                    </form>
+                {% endif %}
+
+                <form method="post" action="{% url 'recipes:fork' recipe.pk %}">
+                    {% csrf_token %}
+                    <button type="submit">Fork Recipe</button>
+                </form>
+            {% else %}
+                <p>
+                    <a href="{% url 'accounts:login' %}">Login to save or fork this recipe</a>
+                </p>
+            {% endif %}
+
+            {% if messages %}
+                {% for message in messages %}
+                    <p>{{ message }}</p>
+                {% endfor %}
+            {% endif %}
+        </div>
+
+        <h1>{{ recipe.title }}</h1>
+
+        {% if recipe.parent_recipe %}
+            <p>
+                Forked from:
+                <a href="{% url 'recipes:detail' recipe.parent_recipe.pk %}">
+                    {{ recipe.parent_recipe.title }}
+                </a>
+            </p>
+        {% endif %}
+
+        <p>{{ recipe.description }}</p>
+
+        <p>Author: {{ recipe.author.full_name }}</p>
+        <p>Visibility: {{ recipe.get_visibility_display }}</p>
+        <p>Preparation Time: {{ recipe.preparation_time }} minutes</p>
+        <p>Cooking Time: {{ recipe.cooking_time }} minutes</p>
+        <p>Servings: {{ recipe.servings }}</p>
+
+        <h2>Ingredients</h2>
+
+        <ul>
+            {% for item in recipe.recipe_ingredients.all %}
+                <li>
+                    {{ item.quantity }}
+                    {{ item.get_unit_display }}
+                    {{ item.ingredient.name }}
+                    {% if item.notes %}({{ item.notes }}){% endif %}
+                </li>
+            {% empty %}
+                <li>No ingredients added.</li>
+            {% endfor %}
+        </ul>
+
+        <h2>Cooking Instructions</h2>
+
+        <ol>
+            {% for step in recipe.steps.all %}
+                <li>{{ step.instruction }}</li>
+            {% empty %}
+                <li>No cooking instructions added.</li>
+            {% endfor %}
+        </ol>
+
+        <p>Created: {{ recipe.created_at|date:"M d, Y" }}</p>
+    </main>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Weekly Meal Plans</title>
+</head>
+<body>
+    <main>
+        <h1>My Weekly Meal Plans</h1>
+
+        {% if messages %}
+            {% for message in messages %}
+                <p>{{ message }}</p>
+            {% endfor %}
+        {% endif %}
+
+        <p>
+            <a href="{% url 'planner:create' %}">
+                Create Weekly Meal Plan
+            </a>
+        </p>
+
+        {% if meal_plans %}
+            <ul>
+                {% for plan in meal_plans %}
+                    <li>
+                        <a href="{% url 'planner:detail' plan.pk %}">
+                            Week starting {{ plan.week_start_date }}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>You have not created any weekly meal plans yet.</p>
+        {% endif %}
+
+        <p>
+            <a href="{% url 'home' %}">Back to Home</a>
+        </p>
+    </main>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Recipe | Recipe Sharing Platform</title>
+</head>
+<body>
+    <main>
+        <h1>Create a Recipe</h1>
+
+        <p><a href="{% url 'home' %}">Back to Home</a></p>
+        <p><a href="{% url 'recipes:my-recipes' %}">My Recipes</a></p>
+
+        {% if messages %}
+            {% for message in messages %}
+                <p>{{ message }}</p>
+            {% endfor %}
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+
+            <section>
+                <h2>Recipe Details</h2>
+                {{ form.as_p }}
+            </section>
+
+            <section>
+                <h2>Ingredients</h2>
+
+                {{ ingredient_formset.management_form }}
+                {{ ingredient_formset.non_form_errors }}
+
+                <datalist id="ingredient-suggestions">
+                    {% for ingredient in available_ingredients %}
+                        <option value="{{ ingredient }}">
+                    {% endfor %}
+                </datalist>
+
+                <div id="ingredient-forms">
+                    {% for ingredient_form in ingredient_formset %}
+                        <div class="ingredient-row">
+                            {{ ingredient_form.as_p }}
+
+                            {% for hidden in ingredient_form.hidden_fields %}
+                                {{ hidden }}
+                            {% endfor %}
+
+                            {% if ingredient_formset.can_delete %}
+                                <p>{{ ingredient_form.DELETE }} Remove</p>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <template id="ingredient-empty-form">
+                    <div class="ingredient-row">
+                        {{ ingredient_formset.empty_form.as_p }}
+
+                        {% for hidden in ingredient_formset.empty_form.hidden_fields %}
+                            {{ hidden }}
+                        {% endfor %}
+
+                        <p>{{ ingredient_formset.empty_form.DELETE }} Remove</p>
+                    </div>
+                </template>
+
+                <button type="button" id="add-ingredient">
+                    Add Another Ingredient
+                </button>
+            </section>
+
+            <section>
+                <h2>Cooking Instructions</h2>
+
+                {{ step_formset.management_form }}
+                {{ step_formset.non_form_errors }}
+
+                <div id="step-forms">
+                    {% for step_form in step_formset %}
+                        <div class="step-row">
+                            {{ step_form.as_p }}
+
+                            {% for hidden in step_form.hidden_fields %}
+                                {{ hidden }}
+                            {% endfor %}
+
+                            {% if step_formset.can_delete %}
+                                <p>{{ step_form.DELETE }} Remove</p>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <template id="step-empty-form">
+                    <div class="step-row">
+                        {{ step_formset.empty_form.as_p }}
+
+                        {% for hidden in step_formset.empty_form.hidden_fields %}
+                            {{ hidden }}
+                        {% endfor %}
+
+                        <p>{{ step_formset.empty_form.DELETE }} Remove</p>
+                    </div>
+                </template>
+
+                <button type="button" id="add-step">
+                    Add Another Step
+                </button>
+            </section>
+
+            <button type="submit">Create Recipe</button>
+        </form>
+    </main>
+
+    <script>
+        function setupFormset(prefix, containerId, templateId, buttonId) {
+            const container = document.getElementById(containerId);
+            const template = document.getElementById(templateId);
+            const addButton = document.getElementById(buttonId);
+            const totalForms = document.getElementById(
+                `id_${prefix}-TOTAL_FORMS`
+            );
+
+            addButton.addEventListener("click", function () {
+                const formCount = Number(totalForms.value);
+
+                if (formCount >= 50) {
+                    alert("You can add a maximum of 50 entries.");
+                    return;
+                }
+
+                const html = template.innerHTML.replace(
+                    /__prefix__/g,
+                    formCount
+                );
+
+                container.insertAdjacentHTML("beforeend", html);
+                totalForms.value = formCount + 1;
+            });
+        }
+
+        setupFormset(
+            "ingredients",
+            "ingredient-forms",
+            "ingredient-empty-form",
+            "add-ingredient"
+        );
+
+        setupFormset(
+            "steps",
+            "step-forms",
+            "step-empty-form",
+            "add-step"
+        );
+    </script>
+</body>
+</html>

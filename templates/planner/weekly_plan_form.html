@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Weekly Meal Plan</title>
+</head>
+<body>
+    <main>
+        <h1>Create Weekly Meal Plan</h1>
+
+        <p>Select the Monday on which your meal-planning week starts.</p>
+
+        <form method="post">
+            {% csrf_token %}
+
+            {{ form.non_field_errors }}
+
+            <div>
+                {{ form.week_start_date.label_tag }}
+                {{ form.week_start_date }}
+                {{ form.week_start_date.errors }}
+            </div>
+
+            <button type="submit">Create Meal Plan</button>
+        </form>
+
+        <p>
+            <a href="{% url 'planner:list' %}">Back to My Meal Plans</a>
+        </p>
+    </main>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Meal to Weekly Plan</title>
+</head>
+<body>
+    <main>
+        <h1>Add Meal to Weekly Plan</h1>
+
+        <p>
+            Week starting: {{ view.get_meal_plan.week_start_date }}
+        </p>
+
+        <form method="post">
+            {% csrf_token %}
+
+            {{ form.non_field_errors }}
+
+            {% for field in form %}
+                <div>
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {{ field.errors }}
+                </div>
+            {% endfor %}
+
+            <button type="submit">Add Meal</button>
+        </form>
+
+        <p>
+            <a href="{% url 'planner:detail' view.get_meal_plan.pk %}">
+                Back to Weekly Plan
+            </a>
+        </p>
+    </main>
+</body>
+</html>

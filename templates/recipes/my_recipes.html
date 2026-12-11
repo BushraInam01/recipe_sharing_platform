@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Recipes | Recipe Sharing Platform</title>
+</head>
+<body>
+    <main>
+        <h1>My Recipes</h1>
+
+        <p>
+            <a href="{% url 'home' %}">Back to Home</a>
+        </p>
+
+        <p>
+            <a href="{% url 'recipes:create' %}">Create Another Recipe</a>
+        </p>
+
+        {% if messages %}
+            {% for message in messages %}
+                <p>{{ message }}</p>
+            {% endfor %}
+        {% endif %}
+
+        {% if recipes %}
+            {% for recipe in recipes %}
+                <article>
+                    <h2>{{ recipe.title }}</h2>
+
+                    <p>{{ recipe.description }}</p>
+
+                    <p>
+                        Visibility: {{ recipe.get_visibility_display }}
+                    </p>
+
+                    <p>
+                        Preparation Time: {{ recipe.preparation_time }} minutes
+                    </p>
+
+                    <p>
+                        Cooking Time: {{ recipe.cooking_time }} minutes
+                    </p>
+
+                    <p>Servings: {{ recipe.servings }}</p>
+
+                    <h3>Ingredients</h3>
+
+                    <ul>
+                        {% for item in recipe.recipe_ingredients.all %}
+                            <li>
+                                {{ item.quantity }}
+                                {{ item.get_unit_display }}
+                                {{ item.ingredient.name }}
+
+                                {% if item.notes %}
+                                    ({{ item.notes }})
+                                {% endif %}
+                            </li>
+                        {% empty %}
+                            <li>No ingredients added.</li>
+                        {% endfor %}
+                    </ul>
+
+                    <h3>Cooking Instructions</h3>
+
+                    <ol>
+                        {% for step in recipe.steps.all %}
+                            <li>{{ step.instruction }}</li>
+                        {% empty %}
+                            <li>No cooking instructions added.</li>
+                        {% endfor %}
+                    </ol>
+
+                    <p>
+                        Created: {{ recipe.created_at|date:"M d, Y" }}
+                    </p>
+
+                    <p>
+                        <a href="{% url 'recipes:detail' recipe.pk %}">
+                            View Details
+                        </a>
+                    </p>
+                </article>
+
+                <hr>
+            {% endfor %}
+        {% else %}
+            <p>You haven't created any recipes yet.</p>
+
+            <p>
+                <a href="{% url 'recipes:create' %}">
+                    Create Your First Recipe
+                </a>
+            </p>
+        {% endif %}
+    </main>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recipe Sharing Platform</title>
+</head>
+<body>
+    <main>
+        <h1>Welcome to Recipe Sharing Platform</h1>
+
+        <p>
+            Discover recipes, share your cooking ideas,
+            and explore delicious meals.
+        </p>
+
+        {% if user.is_authenticated %}
+            <h2>Welcome, {{ user.full_name }}!</h2>
+
+            <p>You are successfully logged in.</p>
+
+            <form method="post" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button type="submit">Logout</button>
+            </form>
+        {% else %}
+            <h2>Get Started</h2>
+
+            <p>
+                <a href="{% url 'accounts:register' %}">
+                    Create Account
+                </a>
+            </p>
+
+            <p>
+                <a href="{% url 'accounts:login' %}">
+                    Login
+                </a>
+            </p>
+        {% endif %}
+    </main>
+</body>
+</html>

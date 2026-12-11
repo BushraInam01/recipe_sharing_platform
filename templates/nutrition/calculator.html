@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nutrition Calculator</title>
+</head>
+<body>
+    <main>
+        <h1>Nutrition Calculator</h1>
+        <p>Select an ingredient to view its nutrition information per 100 grams.</p>
+
+        {% if messages %}
+            {% for message in messages %}
+                <p role="alert">{{ message }}</p>
+            {% endfor %}
+        {% endif %}
+
+        <form method="get">
+            {{ form.as_p }}
+            <button type="submit">Find Nutrition</button>
+        </form>
+
+        {% if selected_ingredient %}
+            <h2>Nutrition for {{ selected_ingredient.name }}</h2>
+        {% endif %}
+
+        {% if nutrition_record %}
+            <h3>Nutrition Information (per 100g)</h3>
+            <ul>
+                <li>Calories: {{ nutrition_record.calories_per_100g|default_if_none:"Unavailable" }} kcal</li>
+                <li>Protein: {{ nutrition_record.protein_per_100g|default_if_none:"Unavailable" }} g</li>
+                <li>Carbohydrates: {{ nutrition_record.carbohydrates_per_100g|default_if_none:"Unavailable" }} g</li>
+                <li>Fat: {{ nutrition_record.fat_per_100g|default_if_none:"Unavailable" }} g</li>
+            </ul>
+            <p>Source: {{ nutrition_record.source }}</p>
+        {% endif %}
+
+        {% if food_results %}
+            <h3>Select a matching USDA food</h3>
+            {% for food in food_results %}
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="ingredient_id" value="{{ selected_ingredient.pk }}">
+                    <input type="hidden" name="fdc_id" value="{{ food.fdc_id }}">
+                    <p>{{ food.description }} ({{ food.data_type }})</p>
+                    <button type="submit">Use this food</button>
+                </form>
+            {% endfor %}
+        {% elif selected_ingredient and not nutrition_record %}
+            <p>No matching USDA foods were found.</p>
+        {% endif %}
+
+        <p><a href="{% url 'home' %}">Back to Home</a></p>
+    </main>
+</body>
+</html>

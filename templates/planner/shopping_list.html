@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping List</title>
+</head>
+<body>
+    <main>
+        <h1>Weekly Shopping List</h1>
+
+        <p>
+            Week starting: {{ meal_plan.week_start_date }}
+        </p>
+
+        <nav>
+            <a href="{% url 'planner:shopping-list-txt' meal_plan.pk %}">
+                Download TXT
+            </a>
+
+            |
+
+            <a href="{% url 'planner:shopping-list-pdf' meal_plan.pk %}">
+                Download PDF
+            </a>
+        </nav>
+
+        <hr>
+
+        {% if shopping_items %}
+            <ul>
+                {% for item in shopping_items %}
+                    <li>
+                        <strong>{{ item.ingredient }}</strong>:
+                        {{ item.quantity|floatformat:"-3" }} {{ item.unit }}
+
+                        {% if item.notes %}
+                            ({{ item.notes }})
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>
+                No ingredients found. Add meals to your weekly plan
+                to generate a shopping list.
+            </p>
+        {% endif %}
+
+        <p>
+            <a href="{% url 'planner:detail' meal_plan.pk %}">
+                Back to Weekly Meal Plan
+            </a>
+        </p>
+    </main>
+</body>
+</html>

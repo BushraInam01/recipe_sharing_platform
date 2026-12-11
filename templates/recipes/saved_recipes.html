@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Saved Recipes | Recipe Sharing Platform</title>
+</head>
+<body>
+    <main>
+        <h1>My Saved Recipes</h1>
+
+        <p>
+            <a href="{% url 'home' %}">Back to Home</a>
+        </p>
+
+        <p>
+            <a href="{% url 'recipes:my-recipes' %}">My Recipes</a>
+        </p>
+
+        {% if messages %}
+            {% for message in messages %}
+                <p>{{ message }}</p>
+            {% endfor %}
+        {% endif %}
+
+        {% for saved_recipe in saved_recipes %}
+            <article>
+                <h2>{{ saved_recipe.recipe.title }}</h2>
+
+                <p>{{ saved_recipe.recipe.description }}</p>
+
+                <p>
+                    Author: {{ saved_recipe.recipe.author.full_name }}
+                </p>
+
+                <p>
+                    Visibility: {{ saved_recipe.recipe.get_visibility_display }}
+                </p>
+
+                <p>
+                    Saved: {{ saved_recipe.saved_at|date:"M d, Y" }}
+                </p>
+
+                <p>
+                    <a href="{% url 'recipes:detail' saved_recipe.recipe.pk %}">
+                        View Recipe
+                    </a>
+                </p>
+
+                <form
+                    method="post"
+                    action="{% url 'recipes:unsave' saved_recipe.pk %}"
+                >
+                    {% csrf_token %}
+                    <button type="submit">Remove from Saved Recipes</button>
+                </form>
+            </article>
+
+            <hr>
+        {% empty %}
+            <p>You have not saved any recipes yet.</p>
+        {% endfor %}
+    </main>
+</body>
+</html>
