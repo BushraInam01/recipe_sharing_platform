@@ -79,7 +79,7 @@
                                                     {{ item.ingredient.name }}
                                                 </div>
                                                 <small class="text-muted">
-                                                    {{ item.quantity }} {{ item.get_unit_display }}
+                                                    {{ item.quantity|floatformat:"-3" }} {{ item.get_unit_display }}
                                                     {% if item.notes %} · {{ item.notes }}{% endif %}
                                                 </small>
                                             </li>

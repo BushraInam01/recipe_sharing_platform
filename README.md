@@ -2,6 +2,13 @@
 
 A Django-based web application where users can create, discover, save, fork, and plan recipes. The platform also provides ingredient-based recipe search, nutrition information, and weekly shopping-list exports.
 
+## Requirements
+
+- Python 3.12 or newer
+- PostgreSQL
+- Git
+- USDA FoodData Central API key (for live nutrition lookups)
+
 ## Features
 
 ### 1. User Authentication
@@ -12,9 +19,11 @@ A Django-based web application where users can create, discover, save, fork, and
 
 ### 2. Recipe Management
 - Create recipes with ingredients and ordered cooking instructions.
+- Edit and delete your own recipes.
 - Specify preparation time, cooking time, servings, and visibility.
 - Support public and private recipes.
 - View and manage your own recipes.
+- Explore publicly available recipes through the Explore Recipes page.
 
 ### 3. Ingredient-Based Search
 - Search recipes using one or multiple ingredients.
@@ -86,9 +95,25 @@ cd recipe_sharing_platform
 
 ### 2. Create and Activate a Virtual Environment
 
+**Linux / macOS:**
+
 ```bash
 python3 -m venv venv
 source venv/bin/activate
+```
+
+**Windows (Command Prompt):**
+
+```bash
+python -m venv venv
+venv\Scripts\activate
+```
+
+**Windows (PowerShell):**
+
+```powershell
+python -m venv venv
+.\venv\Scripts\Activate.ps1
 ```
 
 ### 3. Install Dependencies
