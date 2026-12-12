@@ -1,5 +1,6 @@
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import CustomUser
 from .models import Recipe
@@ -119,3 +120,25 @@ class MyRecipesViewTests(TestCase):
             response.context["recipes"].count(),
             0,
         )
+
+    def test_deleted_recipe_is_hidden_from_my_recipes(self):
+        deleted_recipe = self.create_recipe(
+            self.user,
+            "Deleted Chicken Curry",
+            Recipe.Visibility.PUBLIC,
+        )
+        deleted_recipe.deleted_at = timezone.now()
+        deleted_recipe.save(update_fields=["deleted_at"])
+
+        self.client.force_login(self.user)
+
+        response = self.client.get(self.url)
+
+        recipe_ids = [
+            recipe.pk
+            for recipe in response.context["recipes"]
+        ]
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn(deleted_recipe.pk, recipe_ids)
+        self.assertNotContains(response, "Deleted Chicken Curry")

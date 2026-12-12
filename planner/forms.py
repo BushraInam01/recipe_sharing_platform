@@ -87,6 +87,8 @@ class MealPlanEntryForm(forms.ModelForm):
         self.meal_plan = meal_plan
 
         recipe_queryset = Recipe.objects.filter(
+            deleted_at__isnull=True,
+        ).filter(
             Q(visibility=Recipe.Visibility.PUBLIC)
             | Q(author=user)
         ).distinct().order_by("title")
@@ -104,7 +106,6 @@ class MealPlanEntryForm(forms.ModelForm):
 
         self.fields["recipe"].widget = recipe_widget
 
-        # Custom widget ko ModelChoiceField ki choices attach karein.
         self.fields["recipe"].widget.choices = (
             self.fields["recipe"].choices
         )
@@ -151,9 +152,12 @@ class MealPlanEntryForm(forms.ModelForm):
         cleaned_data = super().clean()
         recipe = cleaned_data.get("recipe")
 
-        if recipe and not (
-            recipe.visibility == Recipe.Visibility.PUBLIC
-            or recipe.author_id == self.user.pk
+        if recipe and (
+            recipe.deleted_at is not None
+            or not (
+                recipe.visibility == Recipe.Visibility.PUBLIC
+                or recipe.author_id == self.user.pk
+            )
         ):
             self.add_error(
                 "recipe",

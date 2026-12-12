@@ -1,6 +1,8 @@
 from collections import defaultdict
 from decimal import Decimal, ROUND_HALF_UP
 
+from django.db.models import Q
+
 from .models import MealPlanEntry
 
 MASS_CONVERSIONS = {
@@ -22,11 +24,12 @@ QUANTITY_PRECISION = Decimal("0.001")
 
 def build_shopping_list(meal_plan):
     """
-    Build a shopping list from all meals in a weekly meal plan.
+    Build a shopping list from recipes visible to the meal-plan owner.
 
     Ingredient quantities are scaled according to planned servings.
     Compatible mass and volume units are converted and combined.
     Count-based units remain separate.
+    Private recipes belonging to other users are excluded.
     """
 
     totals = defaultdict(Decimal)
@@ -35,6 +38,10 @@ def build_shopping_list(meal_plan):
     entries = (
         MealPlanEntry.objects
         .filter(meal_plan=meal_plan)
+        .filter(
+            Q(recipe__visibility="public")
+            | Q(recipe__author_id=meal_plan.user_id)
+        )
         .select_related("recipe")
         .prefetch_related(
             "recipe__recipe_ingredients__ingredient"

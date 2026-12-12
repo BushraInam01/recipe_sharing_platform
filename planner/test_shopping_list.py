@@ -2,6 +2,7 @@ from datetime import date
 from decimal import Decimal
 
 from django.test import TestCase
+from django.utils import timezone
 
 from accounts.models import CustomUser
 from planner.models import MealPlanEntry, WeeklyMealPlan
@@ -14,6 +15,12 @@ class ShoppingListTests(TestCase):
         self.user = CustomUser.objects.create_user(
             email="shopping@example.com",
             full_name="Shopping User",
+            password="StrongPassword@123",
+        )
+
+        self.other_user = CustomUser.objects.create_user(
+            email="other-shopping@example.com",
+            full_name="Other Shopping User",
             password="StrongPassword@123",
         )
 
@@ -109,10 +116,7 @@ class ShoppingListTests(TestCase):
         items = build_shopping_list(self.plan)
 
         self.assertEqual(len(items), 2)
-
-        units = {item["unit"] for item in items}
-
-        self.assertEqual(units, {"g", "ml"})
+        self.assertEqual({item["unit"] for item in items}, {"g", "ml"})
 
     def test_shopping_list_keeps_count_units_separate(self):
         self.add_ingredient(self.onion, "2", "piece")
@@ -134,26 +138,20 @@ class ShoppingListTests(TestCase):
 
     def test_different_ingredient_notes_are_kept_separate(self):
         self.add_ingredient(
-            self.chicken,
-            "200",
-            "g",
-            notes="Boneless",
+            self.chicken, "200", "g", notes="Boneless"
         )
         self.add_ingredient(
-            self.chicken,
-            "300",
-            "g",
-            notes="With bones",
+            self.chicken, "300", "g", notes="With bones"
         )
         self.add_meal(servings=4)
 
         items = build_shopping_list(self.plan)
 
         self.assertEqual(len(items), 2)
-
-        notes = {item["notes"] for item in items}
-
-        self.assertEqual(notes, {"Boneless", "With bones"})
+        self.assertEqual(
+            {item["notes"] for item in items},
+            {"Boneless", "With bones"},
+        )
 
     def test_shopping_list_returns_empty_list_without_meals(self):
         self.add_ingredient(self.chicken, "500", "g")
@@ -171,7 +169,6 @@ class ShoppingListTests(TestCase):
         items = build_shopping_list(self.plan)
 
         names = [item["ingredient"] for item in items]
-
         self.assertEqual(names, sorted(names, key=str.casefold))
 
     def test_shopping_list_scales_multiple_meals_independently(self):
@@ -183,3 +180,42 @@ class ShoppingListTests(TestCase):
 
         self.assertEqual(len(items), 1)
         self.assertEqual(items[0]["quantity"], Decimal("300.000"))
+
+    def test_shopping_list_excludes_recipe_that_became_private(self):
+        self.recipe.author = self.other_user
+        self.recipe.visibility = Recipe.Visibility.PRIVATE
+        self.recipe.save(update_fields=["author", "visibility"])
+
+        self.add_ingredient(self.chicken, "500", "g")
+        self.add_meal(servings=4)
+
+        items = build_shopping_list(self.plan)
+
+        self.assertEqual(items, [])
+
+    def test_shopping_list_includes_own_private_recipe(self):
+        self.recipe.visibility = Recipe.Visibility.PRIVATE
+        self.recipe.save(update_fields=["visibility"])
+
+        self.add_ingredient(self.chicken, "500", "g")
+        self.add_meal(servings=4)
+
+        items = build_shopping_list(self.plan)
+
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["ingredient"], "Chicken")
+        self.assertEqual(items[0]["quantity"], Decimal("500.000"))
+
+    def test_shopping_list_keeps_ingredients_of_deleted_public_recipe(self):
+        self.add_ingredient(self.chicken, "500", "g")
+        self.add_meal(servings=4)
+
+        self.recipe.deleted_at = timezone.now()
+        self.recipe.save(update_fields=["deleted_at"])
+
+        items = build_shopping_list(self.plan)
+
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["ingredient"], "Chicken")
+        self.assertEqual(items[0]["quantity"], Decimal("500.000"))
+        self.assertEqual(items[0]["unit"], "g")

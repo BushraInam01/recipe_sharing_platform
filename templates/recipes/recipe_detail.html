@@ -170,12 +170,12 @@
             </span>
         </div>
 
-        {% if recipe.parent_recipe %}
+        {% if visible_parent_recipe %}
             <p class="mt-3 mb-0">
                 <span class="text-muted">Forked from:</span>
-                <a href="{% url 'recipes:detail' recipe.parent_recipe.pk %}"
+                <a href="{% url 'recipes:detail' visible_parent_recipe.pk %}"
                    class="text-success fw-semibold">
-                    {{ recipe.parent_recipe.title }}
+                    {{ visible_parent_recipe.title }}
                 </a>
             </p>
         {% endif %}

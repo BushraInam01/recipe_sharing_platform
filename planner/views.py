@@ -24,6 +24,7 @@ from reportlab.platypus import (
 from .forms import MealPlanEntryForm, WeeklyMealPlanForm
 from .models import MealPlanEntry, WeeklyMealPlan
 from .services import build_shopping_list
+from django.db.models import Q
 
 
 class WeeklyMealPlanListView(LoginRequiredMixin, ListView):
@@ -84,8 +85,12 @@ class WeeklyMealPlanDetailView(LoginRequiredMixin, DetailView):
         context = super().get_context_data(**kwargs)
 
         meal_plan = self.object
-        entries = list(meal_plan.entries.all())
-
+        entries = list(
+            meal_plan.entries.filter(
+                Q(recipe__visibility="public")
+                | Q(recipe__author=self.request.user)
+            ).select_related("recipe")
+        )
         days = []
 
         for day_number in range(7):

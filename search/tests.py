@@ -1,5 +1,6 @@
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import CustomUser
 from recipes.models import Ingredient, Recipe, RecipeIngredient
@@ -76,6 +77,7 @@ class IngredientSearchTests(TestCase):
 
         self.add_ingredient(self.egg_recipe, self.egg)
         self.add_ingredient(self.eggplant_recipe, self.eggplant)
+
         self.add_ingredient(
             self.chicken_breast_recipe,
             self.chicken_breast,
@@ -262,3 +264,71 @@ class IngredientSearchTests(TestCase):
 
         self.assertContains(response, "Egg Toast")
         self.assertNotContains(response, "Eggplant Curry")
+
+    def test_ingredient_search_excludes_deleted_recipe(self):
+        self.public_recipe.deleted_at = timezone.now()
+        self.public_recipe.save(update_fields=["deleted_at"])
+
+        response = self.search("chicken")
+
+        result_ids = [
+            recipe.pk
+            for recipe in response.context["results"]
+        ]
+
+        self.assertNotIn(self.public_recipe.pk, result_ids)
+        self.assertContains(response, "Chicken Breast Roast")
+
+
+class RecipeFullTextSearchTests(TestCase):
+    def setUp(self):
+        self.owner = CustomUser.objects.create_user(
+            email="fulltext-owner@example.com",
+            full_name="Full Text Owner",
+            password="StrongPassword@123",
+        )
+
+        self.active_recipe = Recipe.objects.create(
+            author=self.owner,
+            title="Saffron Chicken Special",
+            description="A delicious saffron chicken meal.",
+            visibility=Recipe.Visibility.PUBLIC,
+            preparation_time=10,
+            cooking_time=20,
+            servings=2,
+        )
+
+        self.deleted_recipe = Recipe.objects.create(
+            author=self.owner,
+            title="Archived Saffron Chicken",
+            description="This saffron recipe is no longer available.",
+            visibility=Recipe.Visibility.PUBLIC,
+            preparation_time=10,
+            cooking_time=20,
+            servings=2,
+            deleted_at=timezone.now(),
+        )
+
+    def test_full_text_search_finds_active_recipe(self):
+        response = self.client.get(
+            reverse("search:recipe-full-text-search"),
+            {"query": "saffron"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Saffron Chicken Special")
+
+    def test_full_text_search_excludes_deleted_recipe(self):
+        response = self.client.get(
+            reverse("search:recipe-full-text-search"),
+            {"query": "saffron"},
+        )
+
+        result_ids = [
+            recipe.pk
+            for recipe in response.context["results"]
+        ]
+
+        self.assertIn(self.active_recipe.pk, result_ids)
+        self.assertNotIn(self.deleted_recipe.pk, result_ids)
+        self.assertNotContains(response, "Archived Saffron Chicken")

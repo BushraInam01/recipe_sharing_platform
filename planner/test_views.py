@@ -2,6 +2,7 @@ from datetime import date
 
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import CustomUser
 from planner.models import MealPlanEntry, WeeklyMealPlan
@@ -152,6 +153,75 @@ class PlannerViewTests(TestCase):
         self.assertContains(response, "Public Chicken Curry")
         self.assertContains(response, "Lunch")
 
+    def test_plan_detail_hides_recipe_that_became_private(self):
+        self.public_recipe.visibility = Recipe.Visibility.PRIVATE
+        self.public_recipe.save(update_fields=["visibility"])
+
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse("planner:detail", kwargs={"pk": self.plan.pk})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "Public Chicken Curry")
+
+        displayed_entries = [
+            entry
+            for day in response.context["days"]
+            for entry in day["entries"]
+        ]
+
+        self.assertNotIn(self.entry, displayed_entries)
+
+    def test_plan_detail_keeps_own_private_recipe_visible(self):
+        own_entry = MealPlanEntry.objects.create(
+            meal_plan=self.plan,
+            recipe=self.own_private_recipe,
+            meal_date=date(2026, 12, 10),
+            meal_type=MealPlanEntry.MealType.DINNER,
+            servings=2,
+        )
+
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse("planner:detail", kwargs={"pk": self.plan.pk})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "My Private Rice")
+
+        displayed_entries = [
+            entry
+            for day in response.context["days"]
+            for entry in day["entries"]
+        ]
+
+        self.assertIn(own_entry, displayed_entries)
+
+    def test_plan_detail_preserves_deleted_public_recipe_history(self):
+        self.public_recipe.deleted_at = timezone.now()
+        self.public_recipe.save(update_fields=["deleted_at"])
+
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse("planner:detail", kwargs={"pk": self.plan.pk})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Public Chicken Curry")
+        self.assertContains(response, "No longer available")
+
+        displayed_entries = [
+            entry
+            for day in response.context["days"]
+            for entry in day["entries"]
+        ]
+
+        self.assertIn(self.entry, displayed_entries)
+
     def test_plan_detail_displays_empty_days(self):
         self.client.force_login(self.user)
 
@@ -282,6 +352,34 @@ class PlannerViewTests(TestCase):
             MealPlanEntry.objects.filter(
                 meal_plan=self.plan,
                 recipe=self.other_private_recipe,
+            ).exists()
+        )
+
+    def test_user_cannot_add_deleted_recipe_to_their_plan(self):
+        self.public_recipe.deleted_at = timezone.now()
+        self.public_recipe.save(update_fields=["deleted_at"])
+
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            reverse(
+                "planner:add-meal",
+                kwargs={"plan_pk": self.plan.pk},
+            ),
+            {
+                "recipe": self.public_recipe.pk,
+                "meal_date": "2026-12-10",
+                "meal_type": "dinner",
+                "servings": 2,
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(
+            MealPlanEntry.objects.filter(
+                meal_plan=self.plan,
+                recipe=self.public_recipe,
+                meal_date=date(2026, 12, 10),
             ).exists()
         )
 

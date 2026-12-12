@@ -16,7 +16,10 @@ def get_visible_recipes(user):
     if user.is_authenticated:
         visibility_filter |= Q(author=user)
 
-    return Recipe.objects.filter(visibility_filter)
+    return Recipe.objects.filter(
+        visibility_filter,
+        deleted_at__isnull=True,
+    )
 
 
 def normalize_ingredient_name(value):

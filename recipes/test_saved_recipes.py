@@ -1,5 +1,6 @@
 from django.test import Client, TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import CustomUser
 from .models import Recipe, SavedRecipe
@@ -274,6 +275,65 @@ class SavedRecipeTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 302)
+        self.assertFalse(
+            SavedRecipe.objects.filter(pk=saved_recipe.pk).exists()
+        )
+
+    def test_deleted_recipe_is_hidden_from_saved_list(self):
+        saved_recipe = SavedRecipe.objects.create(
+            user=self.other_user,
+            recipe=self.public_recipe,
+        )
+
+        self.public_recipe.deleted_at = timezone.now()
+        self.public_recipe.save(update_fields=["deleted_at"])
+
+        self.client.force_login(self.other_user)
+
+        response = self.client.get(reverse("recipes:saved"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "Public Chicken Curry")
+        self.assertNotIn(
+            self.public_recipe.pk,
+            [
+                item.recipe_id
+                for item in response.context["saved_recipes"]
+            ],
+        )
+        self.assertTrue(
+            SavedRecipe.objects.filter(pk=saved_recipe.pk).exists()
+        )
+
+    def test_deleted_recipe_cannot_be_saved_again(self):
+        self.public_recipe.deleted_at = timezone.now()
+        self.public_recipe.save(update_fields=["deleted_at"])
+
+        self.client.force_login(self.other_user)
+
+        response = self.client.post(
+            reverse("recipes:save", args=[self.public_recipe.pk])
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse(SavedRecipe.objects.exists())
+
+    def test_unsaving_deleted_recipe_redirects_to_saved_list(self):
+        saved_recipe = SavedRecipe.objects.create(
+            user=self.other_user,
+            recipe=self.public_recipe,
+        )
+
+        self.public_recipe.deleted_at = timezone.now()
+        self.public_recipe.save(update_fields=["deleted_at"])
+
+        self.client.force_login(self.other_user)
+
+        response = self.client.post(
+            reverse("recipes:unsave", args=[saved_recipe.pk])
+        )
+
+        self.assertRedirects(response, reverse("recipes:saved"))
         self.assertFalse(
             SavedRecipe.objects.filter(pk=saved_recipe.pk).exists()
         )

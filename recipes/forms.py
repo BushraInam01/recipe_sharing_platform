@@ -98,13 +98,16 @@ class RecipeIngredientForm(forms.ModelForm):
 
         return super().save(commit=commit)
 
-
 class RecipeStepForm(forms.ModelForm):
+    step_number = forms.IntegerField(
+        min_value=1,
+        widget=forms.NumberInput(attrs={"min": 1}),
+    )
+
     class Meta:
         model = RecipeStep
         fields = ("step_number", "instruction")
         widgets = {
-            "step_number": forms.NumberInput(attrs={"min": 1}),
             "instruction": forms.Textarea(
                 attrs={
                     "rows": 3,
@@ -112,6 +115,15 @@ class RecipeStepForm(forms.ModelForm):
                 }
             ),
         }
+
+    def _get_validation_exclusions(self):
+        exclude = super()._get_validation_exclusions()
+        exclude.add("step_number")
+        return exclude
+
+    def validate_unique(self):
+        """Validate step-number uniqueness across the complete formset."""
+        pass
 
 
 RecipeIngredientFormSet = inlineformset_factory(
@@ -125,6 +137,7 @@ RecipeIngredientFormSet = inlineformset_factory(
     max_num=50,
     validate_max=True,
 )
+
 
 RecipeStepFormSet = inlineformset_factory(
     Recipe,
