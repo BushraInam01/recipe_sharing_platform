@@ -6,6 +6,7 @@ from .views import (
     RecipeCreateView,
     RecipeDeleteView,
     RecipeDetailView,
+    RecipeListView,
     RecipeUpdateView,
     SaveRecipeView,
     SavedRecipesView,
@@ -15,6 +16,7 @@ from .views import (
 app_name = "recipes"
 
 urlpatterns = [
+    path("", RecipeListView.as_view(), name="list"),
     path("create/", RecipeCreateView.as_view(), name="create"),
     path("my-recipes/", MyRecipesView.as_view(), name="my-recipes"),
     path("saved/", SavedRecipesView.as_view(), name="saved"),

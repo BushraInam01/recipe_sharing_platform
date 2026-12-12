@@ -1,3 +1,5 @@
+import re
+
 from django.contrib.postgres.search import SearchQuery, SearchRank, SearchVector
 from django.db.models import Q, StringAgg, Value
 from django.shortcuts import render
@@ -27,7 +29,11 @@ def normalize_ingredient_name(value):
             word = word[:-3] + "y"
         elif len(word) > 4 and word.endswith("oes"):
             word = word[:-2]
-        elif len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
+        elif (
+            len(word) > 3
+            and word.endswith("s")
+            and not word.endswith(("ss", "us", "is"))
+        ):
             word = word[:-1]
 
         normalized_words.append(word)
@@ -35,15 +41,27 @@ def normalize_ingredient_name(value):
     return " ".join(normalized_words)
 
 
+def ingredient_q(term):
+    word = normalize_ingredient_name(term)
+
+    if word.endswith("y"):
+        pattern = re.escape(word[:-1]) + "(y|ys|ies)"
+    else:
+        pattern = re.escape(word) + "(s|es)?"
+
+    return Q(
+        recipe_ingredients__ingredient__normalized_name__iregex=(
+            rf"\m{pattern}\M"
+        )
+    )
+
+
 def ingredient_search(request):
     results = Recipe.objects.none()
     form = IngredientSearchForm(request.GET or None)
 
     if form.is_valid():
-        ingredients = [
-            normalize_ingredient_name(ingredient)
-            for ingredient in form.cleaned_data["ingredients"]
-        ]
+        ingredients = form.cleaned_data["ingredients"]
         match_mode = form.cleaned_data["match_mode"]
 
         queryset = get_visible_recipes(request.user)
@@ -52,16 +70,14 @@ def ingredient_search(request):
             ingredient_filter = Q()
 
             for ingredient in ingredients:
-                ingredient_filter |= Q(
-                    recipe_ingredients__ingredient__normalized_name=ingredient
-                )
+                ingredient_filter |= ingredient_q(ingredient)
 
             queryset = queryset.filter(ingredient_filter)
 
         else:
             for ingredient in ingredients:
                 queryset = queryset.filter(
-                    recipe_ingredients__ingredient__normalized_name=ingredient
+                    ingredient_q(ingredient)
                 )
 
         results = (

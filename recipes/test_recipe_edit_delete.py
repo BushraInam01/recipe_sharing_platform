@@ -1,12 +1,12 @@
 from datetime import date
 
 from django.contrib.auth import get_user_model
+from django.contrib.messages import get_messages
 from django.test import TestCase
 from django.urls import reverse
 
 from planner.models import MealPlanEntry, WeeklyMealPlan
 from .models import Ingredient, Recipe, RecipeIngredient, RecipeStep
-from django.contrib.messages import get_messages
 
 
 User = get_user_model()
@@ -206,6 +206,36 @@ class RecipeEditDeleteTests(TestCase):
         stored_messages = list(get_messages(response.wsgi_request))
 
         self.assertTrue(
-            any("cannot be deleted" in message.message
-                for message in stored_messages)
+            any(
+                "cannot be deleted" in message.message
+                for message in stored_messages
+            )
         )
+
+    def test_recipe_owner_sees_edit_and_delete_buttons_on_detail_page(self):
+        self.client.force_login(self.owner)
+
+        response = self.client.get(self.detail_url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.edit_url)
+        self.assertContains(response, self.delete_url)
+        self.assertContains(response, "Edit")
+        self.assertContains(response, "Delete")
+
+    def test_other_user_does_not_see_edit_and_delete_buttons(self):
+        self.client.force_login(self.other_user)
+
+        response = self.client.get(self.detail_url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, self.edit_url)
+        self.assertNotContains(response, self.delete_url)
+
+    def test_anonymous_user_does_not_see_edit_and_delete_buttons(self):
+        response = self.client.get(self.detail_url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, self.edit_url)
+        self.assertNotContains(response, self.delete_url)
+        self.assertContains(response, "Print Recipe")

@@ -23,6 +23,11 @@ class IngredientSearchTests(TestCase):
         self.onion = Ingredient.objects.create(name="Onion")
         self.tomato = Ingredient.objects.create(name="Tomato")
         self.potato = Ingredient.objects.create(name="Potato")
+        self.egg = Ingredient.objects.create(name="Egg")
+        self.eggplant = Ingredient.objects.create(name="Eggplant")
+        self.chicken_breast = Ingredient.objects.create(
+            name="Chicken Breast"
+        )
 
         self.public_recipe = self.create_recipe(
             author=self.owner,
@@ -42,6 +47,24 @@ class IngredientSearchTests(TestCase):
             visibility=Recipe.Visibility.PRIVATE,
         )
 
+        self.egg_recipe = self.create_recipe(
+            author=self.owner,
+            title="Egg Toast",
+            visibility=Recipe.Visibility.PUBLIC,
+        )
+
+        self.eggplant_recipe = self.create_recipe(
+            author=self.owner,
+            title="Eggplant Curry",
+            visibility=Recipe.Visibility.PUBLIC,
+        )
+
+        self.chicken_breast_recipe = self.create_recipe(
+            author=self.owner,
+            title="Chicken Breast Roast",
+            visibility=Recipe.Visibility.PUBLIC,
+        )
+
         self.add_ingredient(self.public_recipe, self.chicken)
         self.add_ingredient(self.public_recipe, self.onion)
         self.add_ingredient(self.public_recipe, self.tomato)
@@ -50,6 +73,13 @@ class IngredientSearchTests(TestCase):
         self.add_ingredient(self.private_recipe, self.potato)
 
         self.add_ingredient(self.other_private_recipe, self.chicken)
+
+        self.add_ingredient(self.egg_recipe, self.egg)
+        self.add_ingredient(self.eggplant_recipe, self.eggplant)
+        self.add_ingredient(
+            self.chicken_breast_recipe,
+            self.chicken_breast,
+        )
 
     def create_recipe(self, author, title, visibility):
         return Recipe.objects.create(
@@ -210,3 +240,25 @@ class IngredientSearchTests(TestCase):
 
         self.assertNotIn(self.private_recipe.pk, result_ids)
         self.assertNotIn(self.other_private_recipe.pk, result_ids)
+
+    def test_plural_tomatoes_matches_tomato_ingredient(self):
+        response = self.search("tomatoes")
+
+        self.assertContains(response, "Chicken Curry")
+
+    def test_plural_eggs_matches_egg_ingredient(self):
+        response = self.search("eggs")
+
+        self.assertContains(response, "Egg Toast")
+        self.assertNotContains(response, "Eggplant Curry")
+
+    def test_chicken_matches_chicken_breast_ingredient(self):
+        response = self.search("chicken")
+
+        self.assertContains(response, "Chicken Breast Roast")
+
+    def test_egg_does_not_match_eggplant_ingredient(self):
+        response = self.search("egg")
+
+        self.assertContains(response, "Egg Toast")
+        self.assertNotContains(response, "Eggplant Curry")

@@ -108,6 +108,18 @@
             </button>
 
             {% if user.is_authenticated %}
+                {% if user == recipe.author %}
+                    <a href="{% url 'recipes:edit' recipe.pk %}"
+                       class="btn btn-primary btn-sm">
+                        Edit
+                    </a>
+
+                    <a href="{% url 'recipes:delete' recipe.pk %}"
+                       class="btn btn-outline-danger btn-sm">
+                        Delete
+                    </a>
+                {% endif %}
+
                 {% if saved_recipe %}
                     <form method="post" action="{% url 'recipes:unsave' saved_recipe.pk %}">
                         {% csrf_token %}

@@ -24,6 +24,23 @@ from .models import (
 )
 
 
+class RecipeListView(ListView):
+    model = Recipe
+    template_name = "recipes/recipe_list.html"
+    context_object_name = "recipes"
+
+    def get_queryset(self):
+        return (
+            Recipe.objects
+            .filter(visibility=Recipe.Visibility.PUBLIC)
+            .select_related("author")
+            .prefetch_related(
+                "recipe_ingredients__ingredient",
+                "steps",
+            )
+        )
+
+
 class RecipeCreateView(LoginRequiredMixin, CreateView):
     model = Recipe
     form_class = RecipeForm
