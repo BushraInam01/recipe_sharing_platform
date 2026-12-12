@@ -39,29 +39,54 @@
         .navbar {
             background-color: #ffffff;
             border-bottom: 1px solid #e7ece7;
+            padding-top: 0.7rem;
+            padding-bottom: 0.7rem;
         }
 
         .navbar-brand {
             color: var(--primary-color);
-            font-size: 1.35rem;
+            font-size: 1.3rem;
             font-weight: 700;
             letter-spacing: -0.5px;
+            white-space: nowrap;
+            margin-right: 1.25rem;
         }
 
         .navbar-brand:hover {
             color: var(--primary-dark);
         }
 
+        .navbar .navbar-nav {
+            align-items: center;
+            gap: 0.15rem;
+        }
+
+        .navbar .nav-item {
+            flex-shrink: 0;
+        }
+
         .navbar .nav-link {
             color: #46564b;
             font-weight: 500;
-            padding: 0.65rem 0.75rem;
+            font-size: 0.9rem;
+            padding: 0.55rem 0.6rem;
+            white-space: nowrap;
             transition: color 0.2s ease;
         }
 
         .navbar .nav-link:hover,
         .navbar .nav-link:focus {
             color: var(--primary-color);
+        }
+
+        .navbar-actions {
+            gap: 0.65rem;
+            flex-shrink: 0;
+        }
+
+        .navbar-user {
+            white-space: nowrap;
+            font-size: 0.85rem;
         }
 
         .btn-primary {
@@ -104,18 +129,46 @@
             border-radius: 0.75rem;
         }
 
+        @media (max-width: 1199.98px) {
+            .navbar .navbar-nav {
+                align-items: flex-start;
+            }
+
+            .navbar .nav-link {
+                padding: 0.55rem 0;
+            }
+
+            .navbar-actions {
+                align-items: flex-start;
+                margin-top: 0.75rem;
+            }
+
+            .navbar-user {
+                padding: 0.25rem 0;
+            }
+        }
+
         @media (max-width: 767.98px) {
-            main {
-                padding-top: 1.5rem;
-                padding-bottom: 2rem;
+            .navbar {
+                padding-top: 0.6rem;
+                padding-bottom: 0.6rem;
             }
 
             .navbar-brand {
                 font-size: 1.15rem;
             }
 
+            main {
+                padding-top: 1.5rem;
+                padding-bottom: 2rem;
+            }
+
+            .navbar .navbar-nav {
+                gap: 0;
+            }
+
             .navbar .nav-link {
-                padding: 0.6rem 0;
+                padding: 0.55rem 0;
             }
         }
     </style>
@@ -126,7 +179,7 @@
 <body>
 
     <!-- Navigation -->
-    <nav class="navbar navbar-expand-lg sticky-top">
+    <nav class="navbar navbar-expand-xl sticky-top">
         <div class="container">
 
             <a class="navbar-brand" href="{% url 'home' %}">
@@ -147,7 +200,7 @@
 
             <div class="collapse navbar-collapse" id="mainNavbar">
 
-                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <ul class="navbar-nav me-auto mb-2 mb-xl-0">
 
                     <li class="nav-item">
                         <a class="nav-link" href="{% url 'home' %}">
@@ -163,6 +216,12 @@
 
                     <li class="nav-item">
                         <a class="nav-link" href="{% url 'search:recipe-full-text-search' %}">
+                            Full-Text Search
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'recipes:list' %}">
                             Explore Recipes
                         </a>
                     </li>
@@ -197,7 +256,7 @@
 
                 </ul>
 
-                <div class="d-flex flex-column flex-lg-row align-items-lg-center gap-2">
+                <div class="d-flex flex-column flex-xl-row align-items-xl-center navbar-actions">
 
                     {% if user.is_authenticated %}
 
@@ -208,7 +267,7 @@
                             Create Recipe
                         </a>
 
-                        <span class="text-secondary small px-lg-2">
+                        <span class="text-secondary navbar-user">
                             {{ user.full_name|default:user.email }}
                         </span>
 
