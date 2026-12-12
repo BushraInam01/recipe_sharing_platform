@@ -60,6 +60,7 @@
             <h2 class="h4 fw-bold mb-2">Meal Details</h2>
             <p class="text-muted mb-4">
                 Choose a recipe, date, meal type and number of servings.
+                Servings will default to the recipe's original amount.
             </p>
 
             <form method="post">
@@ -79,6 +80,12 @@
                         </label>
 
                         {{ field }}
+
+                        {% if field.name == "servings" %}
+                            <div class="form-text">
+                                You can adjust the servings after selecting a recipe.
+                            </div>
+                        {% endif %}
 
                         {% if field.help_text %}
                             <div class="form-text">{{ field.help_text }}</div>
@@ -108,4 +115,37 @@
     </div>
 
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const recipeSelect = document.getElementById("id_recipe");
+    const servingsInput = document.getElementById("id_servings");
+
+    if (!recipeSelect || !servingsInput) {
+        return;
+    }
+
+    function updateServings() {
+        const selectedOption = recipeSelect.selectedOptions[0];
+
+        if (!selectedOption) {
+            return;
+        }
+
+        const defaultServings = selectedOption.dataset.servings;
+
+        if (defaultServings) {
+            servingsInput.value = defaultServings;
+        }
+    }
+
+    recipeSelect.addEventListener("change", updateServings);
+
+    if (recipeSelect.value) {
+        updateServings();
+    }
+});
+</script>
 {% endblock %}

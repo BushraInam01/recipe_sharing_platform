@@ -21,6 +21,12 @@ class Recipe(models.Model):
     title = models.CharField(max_length=200)
     description = models.TextField()
 
+    ingredients = models.ManyToManyField(
+        "Ingredient",
+        through="RecipeIngredient",
+        related_name="recipes",
+    )
+
     visibility = models.CharField(
         max_length=10,
         choices=Visibility.choices,
@@ -31,10 +37,12 @@ class Recipe(models.Model):
         validators=[MinValueValidator(0)],
         help_text="Preparation time in minutes.",
     )
+
     cooking_time = models.PositiveIntegerField(
         validators=[MinValueValidator(0)],
         help_text="Cooking time in minutes.",
     )
+
     servings = models.PositiveIntegerField(
         validators=[MinValueValidator(1)],
         default=1,

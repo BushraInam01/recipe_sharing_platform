@@ -1,6 +1,5 @@
-from django.contrib.postgres.aggregates import StringAgg
 from django.contrib.postgres.search import SearchQuery, SearchRank, SearchVector
-from django.db.models import Q
+from django.db.models import Q, StringAgg, Value
 from django.shortcuts import render
 
 from recipes.models import Recipe
@@ -18,12 +17,33 @@ def get_visible_recipes(user):
     return Recipe.objects.filter(visibility_filter)
 
 
+def normalize_ingredient_name(value):
+    """Normalize common English plural forms for ingredient matching."""
+    words = value.casefold().strip().split()
+    normalized_words = []
+
+    for word in words:
+        if len(word) > 4 and word.endswith("ies"):
+            word = word[:-3] + "y"
+        elif len(word) > 4 and word.endswith("oes"):
+            word = word[:-2]
+        elif len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
+            word = word[:-1]
+
+        normalized_words.append(word)
+
+    return " ".join(normalized_words)
+
+
 def ingredient_search(request):
     results = Recipe.objects.none()
     form = IngredientSearchForm(request.GET or None)
 
     if form.is_valid():
-        ingredients = form.cleaned_data["ingredients"]
+        ingredients = [
+            normalize_ingredient_name(ingredient)
+            for ingredient in form.cleaned_data["ingredients"]
+        ]
         match_mode = form.cleaned_data["match_mode"]
 
         queryset = get_visible_recipes(request.user)
@@ -33,7 +53,7 @@ def ingredient_search(request):
 
             for ingredient in ingredients:
                 ingredient_filter |= Q(
-                    recipe_ingredients__ingredient__name__icontains=ingredient
+                    recipe_ingredients__ingredient__normalized_name=ingredient
                 )
 
             queryset = queryset.filter(ingredient_filter)
@@ -41,7 +61,7 @@ def ingredient_search(request):
         else:
             for ingredient in ingredients:
                 queryset = queryset.filter(
-                    recipe_ingredients__ingredient__name__icontains=ingredient
+                    recipe_ingredients__ingredient__normalized_name=ingredient
                 )
 
         results = (
@@ -72,7 +92,7 @@ def recipe_full_text_search(request):
 
         ingredient_text = StringAgg(
             "recipe_ingredients__ingredient__name",
-            delimiter=" ",
+            delimiter=Value(" "),
             distinct=True,
         )
 

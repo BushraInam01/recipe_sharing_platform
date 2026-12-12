@@ -103,10 +103,20 @@
                                 </div>
                             </div>
 
-                            <div class="border-top mt-4 pt-3 d-flex justify-content-end">
+                            <div class="border-top mt-4 pt-3 d-flex flex-wrap justify-content-end gap-2">
                                 <a href="{% url 'recipes:detail' recipe.pk %}"
                                    class="btn btn-outline-success px-4">
                                     View Recipe Details
+                                </a>
+
+                                <a href="{% url 'recipes:edit' recipe.pk %}"
+                                   class="btn btn-primary px-4">
+                                    Edit Recipe
+                                </a>
+
+                                <a href="{% url 'recipes:delete' recipe.pk %}"
+                                   class="btn btn-outline-danger px-4">
+                                    Delete Recipe
                                 </a>
                             </div>
 

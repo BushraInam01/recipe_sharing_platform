@@ -1,9 +1,45 @@
+from datetime import timedelta
+
 from django import forms
 from django.db.models import Q
 
 from recipes.models import Recipe
 from .models import MealPlanEntry, WeeklyMealPlan
-from datetime import timedelta
+
+
+class RecipeSelect(forms.Select):
+    def __init__(self, *args, recipe_servings=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.recipe_servings = recipe_servings or {}
+
+    def create_option(
+        self,
+        name,
+        value,
+        label,
+        selected,
+        index,
+        subindex=None,
+        attrs=None,
+    ):
+        option = super().create_option(
+            name,
+            value,
+            label,
+            selected,
+            index,
+            subindex=subindex,
+            attrs=attrs,
+        )
+
+        recipe_id = str(value) if value else None
+
+        if recipe_id in self.recipe_servings:
+            option["attrs"]["data-servings"] = (
+                self.recipe_servings[recipe_id]
+            )
+
+        return option
 
 
 class WeeklyMealPlanForm(forms.ModelForm):
@@ -50,10 +86,43 @@ class MealPlanEntryForm(forms.ModelForm):
         self.user = user
         self.meal_plan = meal_plan
 
-        self.fields["recipe"].queryset = Recipe.objects.filter(
+        recipe_queryset = Recipe.objects.filter(
             Q(visibility=Recipe.Visibility.PUBLIC)
             | Q(author=user)
         ).distinct().order_by("title")
+
+        self.fields["recipe"].queryset = recipe_queryset
+
+        recipe_servings = {
+            str(recipe.pk): recipe.servings
+            for recipe in recipe_queryset
+        }
+
+        recipe_widget = RecipeSelect(
+            recipe_servings=recipe_servings,
+        )
+
+        self.fields["recipe"].widget = recipe_widget
+
+        # Custom widget ko ModelChoiceField ki choices attach karein.
+        self.fields["recipe"].widget.choices = (
+            self.fields["recipe"].choices
+        )
+
+        if not self.is_bound:
+            selected_recipe = self.initial.get("recipe")
+
+            if selected_recipe is None and self.instance.pk:
+                selected_recipe = self.instance.recipe
+
+            if selected_recipe:
+                if isinstance(selected_recipe, Recipe):
+                    selected_recipe = selected_recipe.pk
+
+                if str(selected_recipe) in recipe_servings:
+                    self.initial["servings"] = recipe_servings[
+                        str(selected_recipe)
+                    ]
 
     def clean_meal_date(self):
         meal_date = self.cleaned_data["meal_date"]

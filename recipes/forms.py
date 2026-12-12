@@ -18,7 +18,6 @@ class IngredientAutocompleteWidget(forms.TextInput):
             "autocomplete": "off",
             "placeholder": "Search or enter an ingredient",
         }
-
         if attrs:
             default_attrs.update(attrs)
 
@@ -36,7 +35,6 @@ class RecipeForm(forms.ModelForm):
             "cooking_time",
             "servings",
         )
-
         widgets = {
             "title": forms.TextInput(
                 attrs={"placeholder": "Enter recipe title"}
@@ -44,15 +42,9 @@ class RecipeForm(forms.ModelForm):
             "description": forms.Textarea(
                 attrs={"rows": 4, "placeholder": "Describe your recipe"}
             ),
-            "preparation_time": forms.NumberInput(
-                attrs={"min": 0}
-            ),
-            "cooking_time": forms.NumberInput(
-                attrs={"min": 0}
-            ),
-            "servings": forms.NumberInput(
-                attrs={"min": 1}
-            ),
+            "preparation_time": forms.NumberInput(attrs={"min": 0}),
+            "cooking_time": forms.NumberInput(attrs={"min": 0}),
+            "servings": forms.NumberInput(attrs={"min": 1}),
         }
 
 
@@ -66,7 +58,6 @@ class RecipeIngredientForm(forms.ModelForm):
     class Meta:
         model = RecipeIngredient
         fields = ("quantity", "unit", "notes")
-
         widgets = {
             "quantity": forms.NumberInput(
                 attrs={"min": "0.001", "step": "0.001"}
@@ -75,6 +66,14 @@ class RecipeIngredientForm(forms.ModelForm):
                 attrs={"placeholder": "Optional notes"}
             ),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        if self.instance and self.instance.pk:
+            self.fields["ingredient_name"].initial = (
+                self.instance.ingredient.name
+            )
 
     def clean_ingredient_name(self):
         name = self.cleaned_data["ingredient_name"].strip()
@@ -104,11 +103,8 @@ class RecipeStepForm(forms.ModelForm):
     class Meta:
         model = RecipeStep
         fields = ("step_number", "instruction")
-
         widgets = {
-            "step_number": forms.NumberInput(
-                attrs={"min": 1}
-            ),
+            "step_number": forms.NumberInput(attrs={"min": 1}),
             "instruction": forms.Textarea(
                 attrs={
                     "rows": 3,

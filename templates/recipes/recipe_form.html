@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 
-{% block title %}Create Recipe | Recipe Sharing{% endblock %}
+{% block title %}
+    {% if is_edit %}Edit Recipe{% else %}Create Recipe{% endif %} | Recipe Sharing
+{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -131,10 +133,20 @@
 <div class="recipe-form-wrapper py-4">
 
     <div class="form-header">
-        <span class="small text-uppercase fw-semibold">Share your cooking</span>
-        <h1 class="h2 fw-bold mt-2">Create a Recipe</h1>
+        <span class="small text-uppercase fw-semibold">
+            {% if is_edit %}Update your recipe{% else %}Share your cooking{% endif %}
+        </span>
+
+        <h1 class="h2 fw-bold mt-2">
+            {% if is_edit %}Edit Recipe{% else %}Create a Recipe{% endif %}
+        </h1>
+
         <p class="mb-0 opacity-75">
-            Add your recipe details, ingredients and cooking instructions.
+            {% if is_edit %}
+                Update your recipe details, ingredients and cooking instructions.
+            {% else %}
+                Add your recipe details, ingredients and cooking instructions.
+            {% endif %}
         </p>
     </div>
 
@@ -307,8 +319,9 @@
 
         <div class="d-flex flex-wrap gap-3 mb-5">
             <button type="submit" class="primary-submit">
-                Create Recipe
+                {% if is_edit %}Update Recipe{% else %}Create Recipe{% endif %}
             </button>
+
             <a href="{% url 'recipes:my-recipes' %}"
                class="btn btn-outline-secondary px-4">
                 Cancel

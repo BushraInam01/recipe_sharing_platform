@@ -10,7 +10,6 @@ from .models import NutritionRecord
 
 
 class NutritionCalculatorViewTests(TestCase):
-
     def setUp(self):
         self.user = CustomUser.objects.create_user(
             email="nutrition@example.com",
@@ -23,6 +22,9 @@ class NutritionCalculatorViewTests(TestCase):
         )
 
         self.url = reverse("nutrition:calculator")
+        self.ingredient_url = (
+            f"{self.url}?ingredient={self.ingredient.pk}"
+        )
 
     def test_anonymous_user_is_redirected_to_login(self):
         response = self.client.get(self.url)
@@ -146,7 +148,7 @@ class NutritionCalculatorViewTests(TestCase):
             },
         )
 
-        self.assertRedirects(response, self.url)
+        self.assertRedirects(response, self.ingredient_url)
         mock_fetch.assert_not_called()
         self.assertEqual(NutritionRecord.objects.count(), 0)
 
@@ -185,7 +187,7 @@ class NutritionCalculatorViewTests(TestCase):
             },
         )
 
-        self.assertRedirects(response, self.url)
+        self.assertRedirects(response, self.ingredient_url)
 
         record = NutritionRecord.objects.get(
             ingredient=self.ingredient
@@ -200,6 +202,7 @@ class NutritionCalculatorViewTests(TestCase):
             record.protein_per_100g,
             Decimal("31"),
         )
+
         self.ingredient.refresh_from_db()
 
         self.assertEqual(
@@ -237,5 +240,5 @@ class NutritionCalculatorViewTests(TestCase):
             },
         )
 
-        self.assertRedirects(response, self.url)
+        self.assertRedirects(response, self.ingredient_url)
         self.assertEqual(NutritionRecord.objects.count(), 0)

@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+from django.urls import reverse
 
 from .forms import NutritionSearchForm
 from .models import NutritionRecord
@@ -116,7 +117,10 @@ def nutrition_calculator(request):
                 "Please try again.",
             )
 
-        return redirect("nutrition:calculator")
+        return redirect(
+            f"{reverse('nutrition:calculator')}?ingredient="
+            f"{selected_ingredient.pk}"
+        )
 
     return render(
         request,

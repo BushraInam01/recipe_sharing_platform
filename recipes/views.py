@@ -2,10 +2,17 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import transaction
 from django.db.models import Q
+from django.db.models.deletion import ProtectedError
 from django.shortcuts import get_object_or_404, redirect
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.views import View
-from django.views.generic import CreateView, DetailView, ListView
+from django.views.generic import (
+    CreateView,
+    DeleteView,
+    DetailView,
+    ListView,
+    UpdateView,
+)
 
 from .forms import RecipeForm, RecipeIngredientFormSet, RecipeStepFormSet
 from .models import (
@@ -45,6 +52,7 @@ class RecipeCreateView(LoginRequiredMixin, CreateView):
         context["available_ingredients"] = (
             Ingredient.objects.order_by("name").values_list("name", flat=True)
         )
+        context["is_edit"] = False
         return context
 
     def form_valid(self, form):
@@ -71,6 +79,93 @@ class RecipeCreateView(LoginRequiredMixin, CreateView):
             "Your recipe has been created successfully.",
         )
         return super().form_valid(form)
+
+
+class RecipeUpdateView(LoginRequiredMixin, UpdateView):
+    model = Recipe
+    form_class = RecipeForm
+    template_name = "recipes/recipe_form.html"
+    login_url = reverse_lazy("accounts:login")
+
+    def get_queryset(self):
+        return Recipe.objects.filter(author=self.request.user)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        if "ingredient_formset" not in context:
+            context["ingredient_formset"] = RecipeIngredientFormSet(
+                self.request.POST or None,
+                instance=self.object,
+                prefix="ingredients",
+            )
+
+        if "step_formset" not in context:
+            context["step_formset"] = RecipeStepFormSet(
+                self.request.POST or None,
+                instance=self.object,
+                prefix="steps",
+            )
+
+        context["available_ingredients"] = (
+            Ingredient.objects.order_by("name").values_list("name", flat=True)
+        )
+        context["is_edit"] = True
+        return context
+
+    def form_valid(self, form):
+        context = self.get_context_data(form=form)
+        ingredient_formset = context["ingredient_formset"]
+        step_formset = context["step_formset"]
+
+        if not ingredient_formset.is_valid() or not step_formset.is_valid():
+            return self.render_to_response(context)
+
+        with transaction.atomic():
+            self.object = form.save()
+
+            ingredient_formset.instance = self.object
+            ingredient_formset.save()
+
+            step_formset.instance = self.object
+            step_formset.save()
+
+        messages.success(
+            self.request,
+            "Your recipe has been updated successfully.",
+        )
+        return redirect("recipes:detail", pk=self.object.pk)
+
+
+class RecipeDeleteView(LoginRequiredMixin, DeleteView):
+    model = Recipe
+    template_name = "recipes/recipe_confirm_delete.html"
+    success_url = reverse_lazy("recipes:my-recipes")
+    login_url = reverse_lazy("accounts:login")
+
+    def get_queryset(self):
+        return Recipe.objects.filter(author=self.request.user)
+
+    def form_valid(self, form):
+        recipe_pk = self.object.pk
+
+        try:
+            with transaction.atomic():
+                self.object.delete()
+        except ProtectedError:
+            messages.error(
+                self.request,
+                "This recipe cannot be deleted because it is used "
+                "in one or more meal plans. Remove it from those meal "
+                "plans first.",
+            )
+            return redirect("recipes:detail", pk=recipe_pk)
+
+        messages.success(
+            self.request,
+            "Your recipe has been deleted successfully.",
+        )
+        return redirect(self.success_url)
 
 
 class MyRecipesView(LoginRequiredMixin, ListView):
