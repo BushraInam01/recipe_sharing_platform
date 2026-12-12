@@ -1,35 +1,113 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login | Recipe Sharing Platform</title>
-</head>
-<body>
-    <main>
-        <h1>Welcome Back</h1>
-        <p>Login to access your Recipe Sharing Platform account.</p>
+{% extends "base.html" %}
 
-        <form method="post">
-            {% csrf_token %}
+{% block title %}Login | Recipe Sharing Platform{% endblock %}
 
-            {{ form.non_field_errors }}
+{% block content %}
 
-            {% for field in form %}
-                <div>
-                    {{ field.label_tag }}
-                    {{ field }}
-                    {{ field.errors }}
+<div class="row justify-content-center align-items-center py-4">
+    <div class="col-12 col-md-8 col-lg-5">
+
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4 p-md-5">
+
+                <div class="text-center mb-4">
+                    <div class="display-5 mb-3" aria-hidden="true">👋</div>
+                    <h1 class="h3 fw-bold mb-2">Welcome Back</h1>
+                    <p class="text-secondary mb-0">
+                        Login to access your Recipe Sharing Platform account.
+                    </p>
                 </div>
-            {% endfor %}
 
-            <button type="submit">Login</button>
-        </form>
+                <form method="post">
+                    {% csrf_token %}
 
-        <p>
-            Don't have an account?
-            <a href="{% url 'accounts:register' %}">Create an account</a>
-        </p>
-    </main>
-</body>
-</html>
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger" role="alert">
+                            {{ form.non_field_errors }}
+                        </div>
+                    {% endif %}
+
+                    {% for field in form %}
+                        <div class="mb-3">
+
+                            {{ field.label_tag }}
+
+                            {{ field }}
+
+                            {% if field.help_text %}
+                                <div class="form-text">
+                                    {{ field.help_text }}
+                                </div>
+                            {% endif %}
+
+                            {% if field.errors %}
+                                <div class="text-danger small mt-1">
+                                    {{ field.errors }}
+                                </div>
+                            {% endif %}
+
+                        </div>
+                    {% endfor %}
+
+                    <button type="submit"
+                            class="btn btn-primary w-100 py-2 mt-2">
+                        Login
+                    </button>
+                </form>
+
+                <div class="text-center mt-4">
+                    <p class="text-secondary mb-0">
+                        Don't have an account?
+                        <a href="{% url 'accounts:register' %}"
+                           class="fw-semibold text-success text-decoration-none">
+                            Create an account
+                        </a>
+                    </p>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .card {
+        background-color: #ffffff;
+    }
+
+    .card form label {
+        display: block;
+        font-weight: 600;
+        font-size: 0.95rem;
+        margin-bottom: 0.45rem;
+    }
+
+    .card form input {
+        display: block;
+        width: 100%;
+        padding: 0.7rem 0.85rem;
+        border: 1px solid #dce3dd;
+        border-radius: 0.5rem;
+        background-color: #ffffff;
+        color: #26352c;
+    }
+
+    .card form input:focus {
+        outline: none;
+        border-color: #315c45;
+        box-shadow: 0 0 0 0.2rem rgba(49, 92, 69, 0.12);
+    }
+
+    .card form ul.errorlist {
+        list-style: none;
+        padding: 0;
+        margin: 0.4rem 0 0;
+        color: #dc3545;
+        font-size: 0.875rem;
+    }
+</style>
+{% endblock %}

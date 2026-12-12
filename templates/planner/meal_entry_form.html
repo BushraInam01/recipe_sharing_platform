@@ -1,39 +1,111 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Add Meal to Weekly Plan</title>
-</head>
-<body>
-    <main>
-        <h1>Add Meal to Weekly Plan</h1>
+{% extends "base.html" %}
 
-        <p>
-            Week starting: {{ view.get_meal_plan.week_start_date }}
+{% block title %}Add Meal | Recipe Sharing{% endblock %}
+
+{% block extra_css %}
+<style>
+    .planner-hero {
+        background: linear-gradient(135deg, #edf5ee, #f8f9f6);
+        border-radius: 1.25rem;
+        padding: 2.5rem;
+    }
+
+    .form-panel {
+        max-width: 720px;
+        margin: 0 auto;
+        border: 0;
+        border-radius: 1.25rem;
+    }
+
+    .form-panel input,
+    .form-panel select,
+    .form-panel textarea {
+        display: block;
+        width: 100%;
+        padding: .75rem 1rem;
+        border: 1px solid #ced8cf;
+        border-radius: .6rem;
+        background-color: #fff;
+    }
+
+    .form-panel input:focus,
+    .form-panel select:focus,
+    .form-panel textarea:focus {
+        border-color: #315c45;
+        outline: 0;
+        box-shadow: 0 0 0 .2rem rgba(49, 92, 69, .12);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+
+    <section class="planner-hero mb-4">
+        <span class="text-success fw-semibold small text-uppercase">
+            Weekly Meal Planner
+        </span>
+
+        <h1 class="display-5 fw-bold mt-2 mb-2">Add Meal to Weekly Plan</h1>
+
+        <p class="text-muted fs-5 mb-0">
+            Week starting:
+            <strong>{{ view.get_meal_plan.week_start_date|date:"F j, Y" }}</strong>
         </p>
+    </section>
 
-        <form method="post">
-            {% csrf_token %}
+    <div class="card form-panel shadow-sm">
+        <div class="card-body p-4 p-md-5">
 
-            {{ form.non_field_errors }}
+            <h2 class="h4 fw-bold mb-2">Meal Details</h2>
+            <p class="text-muted mb-4">
+                Choose a recipe, date, meal type and number of servings.
+            </p>
 
-            {% for field in form %}
-                <div>
-                    {{ field.label_tag }}
-                    {{ field }}
-                    {{ field.errors }}
+            <form method="post">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                {% for field in form %}
+                    <div class="mb-4">
+                        <label for="{{ field.id_for_label }}"
+                               class="form-label fw-semibold">
+                            {{ field.label }}
+                        </label>
+
+                        {{ field }}
+
+                        {% if field.help_text %}
+                            <div class="form-text">{{ field.help_text }}</div>
+                        {% endif %}
+
+                        {% for error in field.errors %}
+                            <div class="text-danger small mt-1">
+                                {{ error }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-success px-4 py-2">
+                        Add Meal
+                    </button>
+
+                    <a href="{% url 'planner:detail' view.get_meal_plan.pk %}"
+                       class="btn btn-outline-secondary px-4 py-2">
+                        Back to Weekly Plan
+                    </a>
                 </div>
-            {% endfor %}
+            </form>
 
-            <button type="submit">Add Meal</button>
-        </form>
+        </div>
+    </div>
 
-        <p>
-            <a href="{% url 'planner:detail' view.get_meal_plan.pk %}">
-                Back to Weekly Plan
-            </a>
-        </p>
-    </main>
-</body>
-</html>
+</div>
+{% endblock %}

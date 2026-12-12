@@ -1,33 +1,102 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Create Weekly Meal Plan</title>
-</head>
-<body>
-    <main>
-        <h1>Create Weekly Meal Plan</h1>
+{% extends "base.html" %}
 
-        <p>Select the Monday on which your meal-planning week starts.</p>
+{% block title %}Create Weekly Meal Plan | Recipe Sharing{% endblock %}
 
-        <form method="post">
-            {% csrf_token %}
+{% block extra_css %}
+<style>
+    .planner-hero {
+        background: linear-gradient(135deg, #edf5ee, #f8f9f6);
+        border-radius: 1.25rem;
+        padding: 2.5rem;
+    }
 
-            {{ form.non_field_errors }}
+    .form-panel {
+        max-width: 680px;
+        margin: 0 auto;
+        border: 0;
+        border-radius: 1.25rem;
+    }
 
-            <div>
-                {{ form.week_start_date.label_tag }}
-                {{ form.week_start_date }}
-                {{ form.week_start_date.errors }}
+    .form-panel input,
+    .form-panel select {
+        width: 100%;
+        padding: .75rem 1rem;
+        border: 1px solid #ced8cf;
+        border-radius: .6rem;
+    }
+
+    .form-panel input:focus,
+    .form-panel select:focus {
+        border-color: #315c45;
+        outline: 0;
+        box-shadow: 0 0 0 .2rem rgba(49, 92, 69, .12);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+
+    <section class="planner-hero mb-4">
+        <span class="text-success fw-semibold small text-uppercase">
+            Plan Your Week
+        </span>
+        <h1 class="display-5 fw-bold mt-2 mb-2">Create Weekly Meal Plan</h1>
+        <p class="text-muted fs-5 mb-0">
+            Choose the starting Monday for your seven-day meal plan.
+        </p>
+    </section>
+
+    <div class="card form-panel shadow-sm">
+        <div class="card-body p-4 p-md-5">
+            <div class="mb-4">
+                <h2 class="h4 fw-bold">Choose Your Week</h2>
+                <p class="text-muted mb-0">
+                    Your plan will cover Monday through Sunday.
+                </p>
             </div>
 
-            <button type="submit">Create Meal Plan</button>
-        </form>
+            <form method="post">
+                {% csrf_token %}
 
-        <p>
-            <a href="{% url 'planner:list' %}">Back to My Meal Plans</a>
-        </p>
-    </main>
-</body>
-</html>
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <div class="mb-4">
+                    <label for="{{ form.week_start_date.id_for_label }}"
+                           class="form-label fw-semibold">
+                        {{ form.week_start_date.label }}
+                    </label>
+
+                    {{ form.week_start_date }}
+
+                    {% for error in form.week_start_date.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+
+                    {% if form.week_start_date.help_text %}
+                        <div class="form-text">
+                            {{ form.week_start_date.help_text }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-success px-4 py-2">
+                        Create Meal Plan
+                    </button>
+
+                    <a href="{% url 'planner:list' %}"
+                       class="btn btn-outline-secondary px-4 py-2">
+                        Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

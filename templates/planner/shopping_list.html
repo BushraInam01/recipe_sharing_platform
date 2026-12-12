@@ -1,57 +1,141 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Shopping List</title>
-</head>
-<body>
-    <main>
-        <h1>Weekly Shopping List</h1>
+{% extends "base.html" %}
 
-        <p>
-            Week starting: {{ meal_plan.week_start_date }}
+{% block title %}Weekly Shopping List | Recipe Sharing{% endblock %}
+
+{% block extra_css %}
+<style>
+    .shopping-hero {
+        background: linear-gradient(135deg, #edf5ee, #f8f9f6);
+        border-radius: 1.25rem;
+        padding: 2.5rem;
+    }
+
+    .shopping-panel {
+        border: 0;
+        border-radius: 1.1rem;
+    }
+
+    .shopping-item {
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid #edf0ed;
+    }
+
+    .shopping-item:last-child {
+        border-bottom: 0;
+    }
+
+    .ingredient-icon {
+        width: 42px;
+        height: 42px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #edf5ee;
+        border-radius: 12px;
+        font-size: 1.2rem;
+        flex-shrink: 0;
+    }
+
+    .empty-state {
+        background: #f8f9f6;
+        border: 1px dashed #cbd8cc;
+        border-radius: 1rem;
+        padding: 2.5rem 1.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+
+    <section class="shopping-hero mb-4">
+        <span class="text-success fw-semibold small text-uppercase">
+            Weekly Meal Planner
+        </span>
+
+        <h1 class="display-5 fw-bold mt-2 mb-2">Weekly Shopping List</h1>
+
+        <p class="text-muted fs-5 mb-4">
+            Week starting:
+            <strong>{{ meal_plan.week_start_date|date:"F j, Y" }}</strong>
         </p>
 
-        <nav>
-            <a href="{% url 'planner:shopping-list-txt' meal_plan.pk %}">
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'planner:shopping-list-txt' meal_plan.pk %}"
+               class="btn btn-success px-4">
                 Download TXT
             </a>
 
-            |
-
-            <a href="{% url 'planner:shopping-list-pdf' meal_plan.pk %}">
+            <a href="{% url 'planner:shopping-list-pdf' meal_plan.pk %}"
+               class="btn btn-outline-success px-4">
                 Download PDF
             </a>
-        </nav>
+        </div>
+    </section>
 
-        <hr>
+    <div class="card shopping-panel shadow-sm">
+        <div class="card-body p-0">
 
-        {% if shopping_items %}
-            <ul>
-                {% for item in shopping_items %}
-                    <li>
-                        <strong>{{ item.ingredient }}</strong>:
-                        {{ item.quantity|floatformat:"-3" }} {{ item.unit }}
+            <div class="p-4 border-bottom">
+                <h2 class="h4 fw-bold mb-1">Ingredients to Buy</h2>
+                <p class="text-muted small mb-0">
+                    Your ingredients are combined from the meals in this weekly plan.
+                </p>
+            </div>
 
-                        {% if item.notes %}
-                            ({{ item.notes }})
-                        {% endif %}
-                    </li>
-                {% endfor %}
-            </ul>
-        {% else %}
-            <p>
-                No ingredients found. Add meals to your weekly plan
-                to generate a shopping list.
-            </p>
-        {% endif %}
+            {% if shopping_items %}
+                <div>
+                    {% for item in shopping_items %}
+                        <div class="shopping-item d-flex align-items-center gap-3">
+                            <div class="ingredient-icon">🥕</div>
 
-        <p>
-            <a href="{% url 'planner:detail' meal_plan.pk %}">
-                Back to Weekly Meal Plan
-            </a>
-        </p>
-    </main>
-</body>
-</html>
+                            <div class="flex-grow-1">
+                                <h3 class="h6 fw-bold mb-1">
+                                    {{ item.ingredient }}
+                                </h3>
+
+                                {% if item.notes %}
+                                    <p class="text-muted small mb-0">
+                                        {{ item.notes }}
+                                    </p>
+                                {% endif %}
+                            </div>
+
+                            <div class="text-end">
+                                <span class="fw-bold text-success">
+                                    {{ item.quantity|floatformat:"-3" }}
+                                </span>
+                                <span class="text-muted small">
+                                    {{ item.unit }}
+                                </span>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+
+            {% else %}
+                <div class="empty-state text-center m-3">
+                    <div class="display-4 mb-3">🛒</div>
+                    <h3 class="h5 fw-bold mb-2">Your Shopping List Is Empty</h3>
+                    <p class="text-muted mb-3">
+                        Add meals to your weekly plan to generate a shopping list.
+                    </p>
+                    <a href="{% url 'planner:add-meal' meal_plan.pk %}"
+                       class="btn btn-success">
+                        Add a Meal
+                    </a>
+                </div>
+            {% endif %}
+
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <a href="{% url 'planner:detail' meal_plan.pk %}"
+           class="btn btn-outline-secondary">
+            ← Back to Weekly Meal Plan
+        </a>
+    </div>
+
+</div>
+{% endblock %}

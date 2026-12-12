@@ -1,57 +1,207 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nutrition Calculator</title>
-</head>
-<body>
-    <main>
-        <h1>Nutrition Calculator</h1>
-        <p>Select an ingredient to view its nutrition information per 100 grams.</p>
+{% extends "base.html" %}
 
-        {% if messages %}
+{% block title %}Nutrition Calculator | Recipe Sharing{% endblock %}
+
+{% block extra_css %}
+<style>
+    .nutrition-hero {
+        background: linear-gradient(135deg, #edf5ee, #f8f9f6);
+        border-radius: 1.25rem;
+        padding: 2.5rem;
+    }
+
+    .nutrition-stat {
+        background: #f5f7f4;
+        border-radius: 1rem;
+        padding: 1.5rem;
+        height: 100%;
+        border: 1px solid #edf0ec;
+    }
+
+    .nutrition-stat .value {
+        font-size: 1.65rem;
+        font-weight: 700;
+        color: #315c45;
+    }
+
+    .food-option {
+        border: 1px solid #e5eae5;
+        border-radius: .85rem;
+        padding: 1.25rem;
+        height: 100%;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+
+    <section class="nutrition-hero mb-4">
+        <span class="text-success fw-semibold small text-uppercase">
+            Food & Nutrition
+        </span>
+        <h1 class="display-5 fw-bold mt-2 mb-3">Nutrition Calculator</h1>
+        <p class="text-muted fs-5 mb-0">
+            Select an ingredient to view its estimated nutrition information per 100 grams.
+        </p>
+    </section>
+
+    {% if messages %}
+        <div class="mb-4">
             {% for message in messages %}
-                <p role="alert">{{ message }}</p>
+                <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show"
+                     role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
             {% endfor %}
-        {% endif %}
+        </div>
+    {% endif %}
 
-        <form method="get">
-            {{ form.as_p }}
-            <button type="submit">Find Nutrition</button>
-        </form>
+    <section class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4 p-md-5">
+            <h2 class="h4 fw-bold mb-2">Select an Ingredient</h2>
+            <p class="text-muted mb-4">
+                Choose an ingredient to find its nutrition information.
+            </p>
 
-        {% if selected_ingredient %}
-            <h2>Nutrition for {{ selected_ingredient.name }}</h2>
-        {% endif %}
+            <form method="get">
+                {% for field in form %}
+                    <div class="mb-3">
+                        <label for="{{ field.id_for_label }}"
+                               class="form-label fw-semibold">
+                            {{ field.label }}
+                        </label>
+                        {{ field }}
+                        {% if field.help_text %}
+                            <div class="form-text">{{ field.help_text }}</div>
+                        {% endif %}
+                        {% for error in field.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
 
-        {% if nutrition_record %}
-            <h3>Nutrition Information (per 100g)</h3>
-            <ul>
-                <li>Calories: {{ nutrition_record.calories_per_100g|default_if_none:"Unavailable" }} kcal</li>
-                <li>Protein: {{ nutrition_record.protein_per_100g|default_if_none:"Unavailable" }} g</li>
-                <li>Carbohydrates: {{ nutrition_record.carbohydrates_per_100g|default_if_none:"Unavailable" }} g</li>
-                <li>Fat: {{ nutrition_record.fat_per_100g|default_if_none:"Unavailable" }} g</li>
-            </ul>
-            <p>Source: {{ nutrition_record.source }}</p>
-        {% endif %}
+                <button type="submit" class="btn btn-success px-4 py-2">
+                    Find Nutrition
+                </button>
+            </form>
+        </div>
+    </section>
 
-        {% if food_results %}
-            <h3>Select a matching USDA food</h3>
-            {% for food in food_results %}
-                <form method="post">
-                    {% csrf_token %}
-                    <input type="hidden" name="ingredient_id" value="{{ selected_ingredient.pk }}">
-                    <input type="hidden" name="fdc_id" value="{{ food.fdc_id }}">
-                    <p>{{ food.description }} ({{ food.data_type }})</p>
-                    <button type="submit">Use this food</button>
-                </form>
-            {% endfor %}
-        {% elif selected_ingredient and not nutrition_record %}
-            <p>No matching USDA foods were found.</p>
-        {% endif %}
+    {% if selected_ingredient %}
+        <section class="mb-4">
+            <h2 class="h3 fw-bold mb-3">
+                Nutrition for {{ selected_ingredient.name }}
+            </h2>
 
-        <p><a href="{% url 'home' %}">Back to Home</a></p>
-    </main>
-</body>
-</html>
+            {% if nutrition_record %}
+                <div class="card border-0 shadow-sm rounded-4">
+                    <div class="card-body p-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                            <h3 class="h5 fw-bold mb-0">Nutrition Information</h3>
+                            <span class="badge bg-success-subtle text-success rounded-pill">
+                                Per 100g
+                            </span>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-6 col-lg-3">
+                                <div class="nutrition-stat">
+                                    <div class="text-muted small mb-2">Calories</div>
+                                    <div class="value">
+                                        {{ nutrition_record.calories_per_100g|default_if_none:"Unavailable" }}
+                                    </div>
+                                    <small class="text-muted">kcal</small>
+                                </div>
+                            </div>
+
+                            <div class="col-6 col-lg-3">
+                                <div class="nutrition-stat">
+                                    <div class="text-muted small mb-2">Protein</div>
+                                    <div class="value">
+                                        {{ nutrition_record.protein_per_100g|default_if_none:"Unavailable" }}
+                                    </div>
+                                    <small class="text-muted">grams</small>
+                                </div>
+                            </div>
+
+                            <div class="col-6 col-lg-3">
+                                <div class="nutrition-stat">
+                                    <div class="text-muted small mb-2">Carbohydrates</div>
+                                    <div class="value">
+                                        {{ nutrition_record.carbohydrates_per_100g|default_if_none:"Unavailable" }}
+                                    </div>
+                                    <small class="text-muted">grams</small>
+                                </div>
+                            </div>
+
+                            <div class="col-6 col-lg-3">
+                                <div class="nutrition-stat">
+                                    <div class="text-muted small mb-2">Fat</div>
+                                    <div class="value">
+                                        {{ nutrition_record.fat_per_100g|default_if_none:"Unavailable" }}
+                                    </div>
+                                    <small class="text-muted">grams</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="border-top mt-4 pt-3">
+                            <small class="text-muted">
+                                Source: {{ nutrition_record.source }}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </section>
+    {% endif %}
+
+    {% if food_results %}
+        <section class="mb-4">
+            <h2 class="h4 fw-bold mb-2">Select a Matching USDA Food</h2>
+            <p class="text-muted mb-4">
+                Choose the food entry that most closely matches your ingredient.
+            </p>
+
+            <div class="row g-3">
+                {% for food in food_results %}
+                    <div class="col-12 col-md-6">
+                        <div class="food-option">
+                            <h3 class="h6 fw-bold">{{ food.description }}</h3>
+                            <p class="text-muted small mb-3">
+                                Data type: {{ food.data_type }}
+                            </p>
+
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="ingredient_id"
+                                       value="{{ selected_ingredient.pk }}">
+                                <input type="hidden" name="fdc_id"
+                                       value="{{ food.fdc_id }}">
+
+                                <button type="submit"
+                                        class="btn btn-outline-success btn-sm">
+                                    Use This Food
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+
+    {% elif selected_ingredient and not nutrition_record %}
+        <div class="alert alert-warning rounded-4">
+            No matching USDA foods were found for this ingredient.
+        </div>
+    {% endif %}
+
+    <p class="text-muted small mt-4">
+        Nutrition values are estimates from USDA FoodData Central. Actual values may vary by food variety and preparation.
+    </p>
+
+</div>
+{% endblock %}

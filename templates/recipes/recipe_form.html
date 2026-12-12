@@ -1,159 +1,363 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Create Recipe | Recipe Sharing Platform</title>
-</head>
-<body>
-    <main>
-        <h1>Create a Recipe</h1>
+{% extends "base.html" %}
 
-        <p><a href="{% url 'home' %}">Back to Home</a></p>
-        <p><a href="{% url 'recipes:my-recipes' %}">My Recipes</a></p>
+{% block title %}Create Recipe | Recipe Sharing{% endblock %}
 
-        {% if messages %}
-            {% for message in messages %}
-                <p>{{ message }}</p>
+{% block extra_css %}
+<style>
+    .recipe-form-wrapper {
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    .form-header {
+        background: linear-gradient(135deg, #315c45, #244634);
+        color: white;
+        border-radius: 18px;
+        padding: 32px;
+        margin-bottom: 28px;
+    }
+
+    .form-section {
+        background: white;
+        border: 1px solid #e8ece8;
+        border-radius: 16px;
+        padding: 28px;
+        margin-bottom: 24px;
+        box-shadow: 0 4px 18px rgba(0,0,0,.035);
+    }
+
+    .form-section h2 {
+        color: #315c45;
+        font-size: 1.3rem;
+        font-weight: 700;
+        margin-bottom: 8px;
+    }
+
+    .section-description {
+        color: #6c786f;
+        margin-bottom: 24px;
+        font-size: .95rem;
+    }
+
+    .form-section p {
+        margin-bottom: 18px;
+    }
+
+    .form-section label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 7px;
+        color: #34443a;
+    }
+
+    .form-section input:not([type="checkbox"]),
+    .form-section textarea,
+    .form-section select {
+        width: 100%;
+        border: 1px solid #dce3dc;
+        border-radius: 9px;
+        padding: 11px 13px;
+        background: #fff;
+    }
+
+    .form-section input:focus,
+    .form-section textarea:focus,
+    .form-section select:focus {
+        border-color: #315c45;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(49,92,69,.12);
+    }
+
+    .ingredient-row,
+    .step-row {
+        background: #f8faf7;
+        border: 1px solid #e5ebe5;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 16px;
+    }
+
+    .ingredient-row:last-child,
+    .step-row:last-child {
+        margin-bottom: 20px;
+    }
+
+    .add-entry-button {
+        border: 1px dashed #315c45;
+        color: #315c45;
+        background: #f4f8f3;
+        padding: 10px 18px;
+        border-radius: 9px;
+        font-weight: 600;
+    }
+
+    .add-entry-button:hover {
+        background: #e9f1e8;
+    }
+
+    .remove-entry {
+        color: #b42318;
+        font-size: .9rem;
+    }
+
+    .primary-submit {
+        background: #315c45;
+        color: white;
+        border: none;
+        border-radius: 10px;
+        padding: 13px 28px;
+        font-weight: 600;
+    }
+
+    .primary-submit:hover {
+        background: #244634;
+    }
+
+    .errorlist {
+        color: #b42318;
+        font-size: .9rem;
+        padding-left: 20px;
+    }
+
+    @media (max-width: 576px) {
+        .form-section, .form-header {
+            padding: 20px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="recipe-form-wrapper py-4">
+
+    <div class="form-header">
+        <span class="small text-uppercase fw-semibold">Share your cooking</span>
+        <h1 class="h2 fw-bold mt-2">Create a Recipe</h1>
+        <p class="mb-0 opacity-75">
+            Add your recipe details, ingredients and cooking instructions.
+        </p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-3 mb-4">
+        <a href="{% url 'home' %}" class="btn btn-outline-secondary">
+            ← Home
+        </a>
+        <a href="{% url 'recipes:my-recipes' %}" class="btn btn-outline-success">
+            My Recipes
+        </a>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+
+        <section class="form-section">
+            <h2>01. Recipe Details</h2>
+            <p class="section-description">
+                Start with the basic information about your dish.
+            </p>
+
+            {{ form.non_field_errors }}
+
+            {% for field in form %}
+                <div class="mb-3">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% if field.help_text %}
+                        <div class="form-text">{{ field.help_text }}</div>
+                    {% endif %}
+                    {{ field.errors }}
+                </div>
             {% endfor %}
-        {% endif %}
+        </section>
 
-        <form method="post">
-            {% csrf_token %}
+        <section class="form-section">
+            <h2>02. Ingredients</h2>
+            <p class="section-description">
+                Enter ingredient names and quantities. Existing ingredients
+                will appear as suggestions.
+            </p>
 
-            <section>
-                <h2>Recipe Details</h2>
-                {{ form.as_p }}
-            </section>
+            {{ ingredient_formset.management_form }}
+            {{ ingredient_formset.non_form_errors }}
 
-            <section>
-                <h2>Ingredients</h2>
+            <datalist id="ingredient-suggestions">
+                {% for ingredient in available_ingredients %}
+                    <option value="{{ ingredient }}">
+                {% endfor %}
+            </datalist>
 
-                {{ ingredient_formset.management_form }}
-                {{ ingredient_formset.non_form_errors }}
-
-                <datalist id="ingredient-suggestions">
-                    {% for ingredient in available_ingredients %}
-                        <option value="{{ ingredient }}">
-                    {% endfor %}
-                </datalist>
-
-                <div id="ingredient-forms">
-                    {% for ingredient_form in ingredient_formset %}
-                        <div class="ingredient-row">
-                            {{ ingredient_form.as_p }}
-
-                            {% for hidden in ingredient_form.hidden_fields %}
-                                {{ hidden }}
-                            {% endfor %}
-
-                            {% if ingredient_formset.can_delete %}
-                                <p>{{ ingredient_form.DELETE }} Remove</p>
-                            {% endif %}
-                        </div>
-                    {% endfor %}
-                </div>
-
-                <template id="ingredient-empty-form">
+            <div id="ingredient-forms">
+                {% for ingredient_form in ingredient_formset %}
                     <div class="ingredient-row">
-                        {{ ingredient_formset.empty_form.as_p }}
+                        {{ ingredient_form.non_field_errors }}
 
-                        {% for hidden in ingredient_formset.empty_form.hidden_fields %}
-                            {{ hidden }}
-                        {% endfor %}
-
-                        <p>{{ ingredient_formset.empty_form.DELETE }} Remove</p>
-                    </div>
-                </template>
-
-                <button type="button" id="add-ingredient">
-                    Add Another Ingredient
-                </button>
-            </section>
-
-            <section>
-                <h2>Cooking Instructions</h2>
-
-                {{ step_formset.management_form }}
-                {{ step_formset.non_form_errors }}
-
-                <div id="step-forms">
-                    {% for step_form in step_formset %}
-                        <div class="step-row">
-                            {{ step_form.as_p }}
-
-                            {% for hidden in step_form.hidden_fields %}
-                                {{ hidden }}
-                            {% endfor %}
-
-                            {% if step_formset.can_delete %}
-                                <p>{{ step_form.DELETE }} Remove</p>
+                        {% for field in ingredient_form.visible_fields %}
+                            {% if field.name != "DELETE" %}
+                                <div class="mb-3">
+                                    {{ field.label_tag }}
+                                    {{ field }}
+                                    {{ field.errors }}
+                                </div>
                             {% endif %}
-                        </div>
-                    {% endfor %}
-                </div>
+                        {% endfor %}
 
-                <template id="step-empty-form">
-                    <div class="step-row">
-                        {{ step_formset.empty_form.as_p }}
-
-                        {% for hidden in step_formset.empty_form.hidden_fields %}
+                        {% for hidden in ingredient_form.hidden_fields %}
                             {{ hidden }}
                         {% endfor %}
 
-                        <p>{{ step_formset.empty_form.DELETE }} Remove</p>
+                        {% if ingredient_formset.can_delete %}
+                            <div class="remove-entry">
+                                {{ ingredient_form.DELETE }} Remove ingredient
+                            </div>
+                        {% endif %}
                     </div>
-                </template>
+                {% endfor %}
+            </div>
 
-                <button type="button" id="add-step">
-                    Add Another Step
-                </button>
-            </section>
+            <template id="ingredient-empty-form">
+                <div class="ingredient-row">
+                    {% for field in ingredient_formset.empty_form.visible_fields %}
+                        {% if field.name != "DELETE" %}
+                            <div class="mb-3">
+                                {{ field.label_tag }}
+                                {{ field }}
+                                {{ field.errors }}
+                            </div>
+                        {% endif %}
+                    {% endfor %}
 
-            <button type="submit">Create Recipe</button>
-        </form>
-    </main>
+                    {% for hidden in ingredient_formset.empty_form.hidden_fields %}
+                        {{ hidden }}
+                    {% endfor %}
 
-    <script>
-        function setupFormset(prefix, containerId, templateId, buttonId) {
-            const container = document.getElementById(containerId);
-            const template = document.getElementById(templateId);
-            const addButton = document.getElementById(buttonId);
-            const totalForms = document.getElementById(
-                `id_${prefix}-TOTAL_FORMS`
+                    <div class="remove-entry">
+                        {{ ingredient_formset.empty_form.DELETE }} Remove ingredient
+                    </div>
+                </div>
+            </template>
+
+            <button type="button" class="add-entry-button" id="add-ingredient">
+                + Add Another Ingredient
+            </button>
+        </section>
+
+        <section class="form-section">
+            <h2>03. Cooking Instructions</h2>
+            <p class="section-description">
+                Add clear, ordered steps to explain how to prepare your recipe.
+            </p>
+
+            {{ step_formset.management_form }}
+            {{ step_formset.non_form_errors }}
+
+            <div id="step-forms">
+                {% for step_form in step_formset %}
+                    <div class="step-row">
+                        {{ step_form.non_field_errors }}
+
+                        {% for field in step_form.visible_fields %}
+                            {% if field.name != "DELETE" %}
+                                <div class="mb-3">
+                                    {{ field.label_tag }}
+                                    {{ field }}
+                                    {{ field.errors }}
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% for hidden in step_form.hidden_fields %}
+                            {{ hidden }}
+                        {% endfor %}
+
+                        {% if step_formset.can_delete %}
+                            <div class="remove-entry">
+                                {{ step_form.DELETE }} Remove step
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <template id="step-empty-form">
+                <div class="step-row">
+                    {% for field in step_formset.empty_form.visible_fields %}
+                        {% if field.name != "DELETE" %}
+                            <div class="mb-3">
+                                {{ field.label_tag }}
+                                {{ field }}
+                                {{ field.errors }}
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% for hidden in step_formset.empty_form.hidden_fields %}
+                        {{ hidden }}
+                    {% endfor %}
+
+                    <div class="remove-entry">
+                        {{ step_formset.empty_form.DELETE }} Remove step
+                    </div>
+                </div>
+            </template>
+
+            <button type="button" class="add-entry-button" id="add-step">
+                + Add Another Step
+            </button>
+        </section>
+
+        <div class="d-flex flex-wrap gap-3 mb-5">
+            <button type="submit" class="primary-submit">
+                Create Recipe
+            </button>
+            <a href="{% url 'recipes:my-recipes' %}"
+               class="btn btn-outline-secondary px-4">
+                Cancel
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function setupFormset(prefix, containerId, templateId, buttonId) {
+        const container = document.getElementById(containerId);
+        const template = document.getElementById(templateId);
+        const addButton = document.getElementById(buttonId);
+        const totalForms = document.getElementById(
+            `id_${prefix}-TOTAL_FORMS`
+        );
+
+        addButton.addEventListener("click", function () {
+            const formCount = Number(totalForms.value);
+
+            if (formCount >= 50) {
+                alert("You can add a maximum of 50 entries.");
+                return;
+            }
+
+            const html = template.innerHTML.replace(
+                /__prefix__/g,
+                formCount
             );
 
-            addButton.addEventListener("click", function () {
-                const formCount = Number(totalForms.value);
+            container.insertAdjacentHTML("beforeend", html);
+            totalForms.value = formCount + 1;
+        });
+    }
 
-                if (formCount >= 50) {
-                    alert("You can add a maximum of 50 entries.");
-                    return;
-                }
+    setupFormset(
+        "ingredients",
+        "ingredient-forms",
+        "ingredient-empty-form",
+        "add-ingredient"
+    );
 
-                const html = template.innerHTML.replace(
-                    /__prefix__/g,
-                    formCount
-                );
-
-                container.insertAdjacentHTML("beforeend", html);
-                totalForms.value = formCount + 1;
-            });
-        }
-
-        setupFormset(
-            "ingredients",
-            "ingredient-forms",
-            "ingredient-empty-form",
-            "add-ingredient"
-        );
-
-        setupFormset(
-            "steps",
-            "step-forms",
-            "step-empty-form",
-            "add-step"
-        );
-    </script>
-</body>
-</html>
+    setupFormset(
+        "steps",
+        "step-forms",
+        "step-empty-form",
+        "add-step"
+    );
+</script>
+{% endblock %}

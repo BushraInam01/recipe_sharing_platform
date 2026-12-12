@@ -1,43 +1,118 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Weekly Meal Plans</title>
-</head>
-<body>
-    <main>
-        <h1>My Weekly Meal Plans</h1>
+{% extends "base.html" %}
 
-        {% if messages %}
-            {% for message in messages %}
-                <p>{{ message }}</p>
-            {% endfor %}
-        {% endif %}
+{% block title %}My Weekly Meal Plans | Recipe Sharing{% endblock %}
 
-        <p>
-            <a href="{% url 'planner:create' %}">
-                Create Weekly Meal Plan
+{% block extra_css %}
+<style>
+    .planner-hero {
+        background: linear-gradient(135deg, #edf5ee, #f8f9f6);
+        border-radius: 1.25rem;
+        padding: 2.5rem;
+    }
+
+    .plan-card {
+        border: 1px solid #e8ede8;
+        border-radius: 1rem;
+        transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+    .plan-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 .5rem 1.25rem rgba(0, 0, 0, .07);
+    }
+
+    .plan-icon {
+        width: 52px;
+        height: 52px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #edf5ee;
+        border-radius: 14px;
+        font-size: 1.5rem;
+    }
+
+    .empty-state {
+        background: #f8f9f6;
+        border: 1px dashed #cbd8cc;
+        border-radius: 1rem;
+        padding: 3rem 1.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+
+    <section class="planner-hero mb-4">
+        <span class="text-success fw-semibold small text-uppercase">
+            Plan Your Week
+        </span>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-2">
+            <div>
+                <h1 class="display-5 fw-bold mb-2">My Weekly Meal Plans</h1>
+                <p class="text-muted fs-5 mb-0">
+                    Organize your meals for the week and make shopping easier.
+                </p>
+            </div>
+
+            <a href="{% url 'planner:create' %}"
+               class="btn btn-success btn-lg px-4">
+                + Create Weekly Plan
             </a>
-        </p>
+        </div>
+    </section>
 
-        {% if meal_plans %}
-            <ul>
-                {% for plan in meal_plans %}
-                    <li>
-                        <a href="{% url 'planner:detail' plan.pk %}">
-                            Week starting {{ plan.week_start_date }}
-                        </a>
-                    </li>
-                {% endfor %}
-            </ul>
-        {% else %}
-            <p>You have not created any weekly meal plans yet.</p>
-        {% endif %}
+    {% if meal_plans %}
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h4 fw-bold mb-0">Your Plans</h2>
+            <span class="badge bg-success-subtle text-success rounded-pill">
+                {{ meal_plans|length }} plan{{ meal_plans|length|pluralize }}
+            </span>
+        </div>
 
-        <p>
-            <a href="{% url 'home' %}">Back to Home</a>
-        </p>
-    </main>
-</body>
-</html>
+        <div class="row g-3">
+            {% for plan in meal_plans %}
+                <div class="col-12 col-md-6 col-lg-4">
+                    <div class="card plan-card h-100 shadow-sm">
+                        <div class="card-body p-4">
+                            <div class="d-flex align-items-center gap-3 mb-3">
+                                <div class="plan-icon">📅</div>
+                                <div>
+                                    <div class="text-muted small">Weekly Meal Plan</div>
+                                    <h3 class="h5 fw-bold mb-0">
+                                        Week Starting
+                                    </h3>
+                                </div>
+                            </div>
+
+                            <p class="fs-5 fw-semibold text-success mb-4">
+                                {{ plan.week_start_date|date:"F j, Y" }}
+                            </p>
+
+                            <a href="{% url 'planner:detail' plan.pk %}"
+                               class="btn btn-outline-success w-100">
+                                View Weekly Plan
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+    {% else %}
+        <div class="empty-state text-center">
+            <div class="display-3 mb-3">🗓️</div>
+            <h2 class="h3 fw-bold mb-2">No Weekly Plans Yet</h2>
+            <p class="text-muted mb-4">
+                Create your first weekly meal plan and start organizing your meals.
+            </p>
+            <a href="{% url 'planner:create' %}" class="btn btn-success px-4">
+                Create Your First Plan
+            </a>
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}

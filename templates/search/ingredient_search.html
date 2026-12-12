@@ -1,99 +1,175 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ingredient Search - Recipe Sharing Platform</title>
-</head>
-<body>
-    <h1>What Can I Cook?</h1>
+{% extends "base.html" %}
 
-    <p>Find recipes using the ingredients you already have.</p>
+{% block title %}Ingredient Search | Recipe Sharing{% endblock %}
 
-    <p><a href="{% url 'home' %}">Back to Home</a></p>
+{% block extra_css %}
+<style>
+    .search-hero {
+        background: linear-gradient(135deg, #edf5ee, #f8f9f6);
+        border-radius: 1.25rem;
+        padding: 2.5rem;
+    }
 
-    <section>
-        <h2>Search by Ingredients</h2>
+    .recipe-card {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
 
-        <form method="get" action="{% url 'search:ingredient-search' %}">
-            <div>
-                {{ form.ingredients.label_tag }}
-                {{ form.ingredients }}
+    .recipe-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 0.75rem 1.5rem rgba(0,0,0,.08) !important;
+    }
 
-                {% if form.ingredients.help_text %}
-                    <small>{{ form.ingredients.help_text }}</small>
-                {% endif %}
+    .ingredient-chip {
+        display: inline-block;
+        background: #edf5ee;
+        color: #315c45;
+        border-radius: 50px;
+        padding: .4rem .75rem;
+        margin: .2rem;
+        font-size: .875rem;
+    }
+</style>
+{% endblock %}
 
-                {% for error in form.ingredients.errors %}
-                    <p>{{ error }}</p>
+{% block content %}
+<div class="container py-5">
+
+    <section class="search-hero mb-4">
+        <span class="text-success fw-semibold small text-uppercase">
+            Smart Ingredient Search
+        </span>
+        <h1 class="display-5 fw-bold mt-2 mb-3">What Can I Cook?</h1>
+        <p class="text-muted fs-5 mb-0">
+            Find recipes using the ingredients you already have.
+        </p>
+    </section>
+
+    <section class="card border-0 shadow-sm rounded-4 mb-5">
+        <div class="card-body p-4 p-md-5">
+            <h2 class="h4 fw-bold mb-2">Search by Ingredients</h2>
+            <p class="text-muted mb-4">
+                Enter ingredients separated by commas and choose your matching preference.
+            </p>
+
+            <form method="get" action="{% url 'search:ingredient-search' %}">
+                <div class="mb-4">
+                    <label for="{{ form.ingredients.id_for_label }}"
+                           class="form-label fw-semibold">
+                        {{ form.ingredients.label }}
+                    </label>
+
+                    {{ form.ingredients }}
+
+                    {% if form.ingredients.help_text %}
+                        <div class="form-text">{{ form.ingredients.help_text }}</div>
+                    {% endif %}
+
+                    {% for error in form.ingredients.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="mb-4">
+                    <label for="{{ form.match_mode.id_for_label }}"
+                           class="form-label fw-semibold">
+                        {{ form.match_mode.label }}
+                    </label>
+
+                    {{ form.match_mode }}
+
+                    {% for error in form.match_mode.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                {% for error in form.non_field_errors %}
+                    <div class="alert alert-danger">{{ error }}</div>
                 {% endfor %}
-            </div>
 
-            <div>
-                {{ form.match_mode.label_tag }}
-                {{ form.match_mode }}
-
-                {% for error in form.match_mode.errors %}
-                    <p>{{ error }}</p>
-                {% endfor %}
-            </div>
-
-            {% for error in form.non_field_errors %}
-                <p>{{ error }}</p>
-            {% endfor %}
-
-            <button type="submit">Search Recipes</button>
-        </form>
+                <button type="submit" class="btn btn-success px-4 py-2">
+                    Search Recipes
+                </button>
+            </form>
+        </div>
     </section>
 
     {% if form.is_bound and form.is_valid %}
         <section>
-            <h2>Search Results</h2>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                <div>
+                    <h2 class="h3 fw-bold mb-1">Search Results</h2>
+                    <p class="text-muted mb-0">
+                        Found {{ results|length }} matching recipe(s).
+                    </p>
+                </div>
+            </div>
 
             {% if results %}
-                <p>Found {{ results|length }} matching recipe(s).</p>
+                <div class="row g-4">
+                    {% for recipe in results %}
+                        <div class="col-12">
+                            <article class="card recipe-card border-0 shadow-sm rounded-4">
+                                <div class="card-body p-4">
 
-                {% for recipe in results %}
-                    <article>
-                        <h3>
-                            <a href="{% url 'recipes:detail' recipe.pk %}">
-                                {{ recipe.title }}
-                            </a>
-                        </h3>
+                                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                                        <h3 class="h4 fw-bold mb-0">
+                                            <a href="{% url 'recipes:detail' recipe.pk %}"
+                                               class="text-decoration-none text-dark">
+                                                {{ recipe.title }}
+                                            </a>
+                                        </h3>
 
-                        <p>{{ recipe.description }}</p>
+                                        <span class="badge rounded-pill {% if recipe.visibility == 'public' %}bg-success-subtle text-success{% else %}bg-secondary-subtle text-secondary{% endif %}">
+                                            {{ recipe.get_visibility_display }}
+                                        </span>
+                                    </div>
 
-                        <p>Author: {{ recipe.author.full_name }}</p>
-                        <p>Visibility: {{ recipe.get_visibility_display }}</p>
-                        <p>Preparation: {{ recipe.preparation_time }} minutes</p>
-                        <p>Cooking: {{ recipe.cooking_time }} minutes</p>
-                        <p>Servings: {{ recipe.servings }}</p>
+                                    <p class="text-muted">{{ recipe.description }}</p>
 
-                        <h4>Ingredients</h4>
-                        <ul>
-                            {% for item in recipe.recipe_ingredients.all %}
-                                <li>
-                                    {{ item.quantity }} {{ item.get_unit_display }}
-                                    {{ item.ingredient.name }}
-                                    {% if item.notes %}
-                                        ({{ item.notes }})
-                                    {% endif %}
-                                </li>
-                            {% endfor %}
-                        </ul>
+                                    <div class="d-flex flex-wrap gap-3 small text-muted mb-3">
+                                        <span>By {{ recipe.author.full_name }}</span>
+                                        <span>Preparation: {{ recipe.preparation_time }} min</span>
+                                        <span>Cooking: {{ recipe.cooking_time }} min</span>
+                                        <span>Servings: {{ recipe.servings }}</span>
+                                    </div>
 
-                        <p>
-                            <a href="{% url 'recipes:detail' recipe.pk %}">
-                                View Recipe
-                            </a>
-                        </p>
-                    </article>
-                    <hr>
-                {% endfor %}
+                                    <h4 class="h6 fw-bold mb-2">Ingredients</h4>
+
+                                    <div class="mb-3">
+                                        {% for item in recipe.recipe_ingredients.all %}
+                                            <span class="ingredient-chip">
+                                                {{ item.quantity }} {{ item.get_unit_display }}
+                                                {{ item.ingredient.name }}
+                                                {% if item.notes %} · {{ item.notes }}{% endif %}
+                                            </span>
+                                        {% empty %}
+                                            <p class="text-muted small">No ingredients listed.</p>
+                                        {% endfor %}
+                                    </div>
+
+                                    <a href="{% url 'recipes:detail' recipe.pk %}"
+                                       class="btn btn-outline-success btn-sm px-4">
+                                        View Recipe
+                                    </a>
+
+                                </div>
+                            </article>
+                        </div>
+                    {% endfor %}
+                </div>
             {% else %}
-                <p>No matching recipes found. Try different ingredients.</p>
+                <div class="card border-0 shadow-sm rounded-4 text-center py-5">
+                    <div class="card-body">
+                        <div class="display-5 mb-3">🔎</div>
+                        <h3 class="h5 fw-bold">No matching recipes found.</h3>
+                        <p class="text-muted mb-0">
+                            Try different ingredients or change your matching preference.
+                        </p>
+                    </div>
+                </div>
             {% endif %}
         </section>
     {% endif %}
-</body>
-</html>
+
+</div>
+{% endblock %}

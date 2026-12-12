@@ -1,43 +1,222 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Recipe Sharing Platform</title>
-</head>
-<body>
-    <main>
-        <h1>Welcome to Recipe Sharing Platform</h1>
+{% extends "base.html" %}
 
-        <p>
-            Discover recipes, share your cooking ideas,
-            and explore delicious meals.
+{% block title %}Home | Recipe Sharing Platform{% endblock %}
+
+{% block content %}
+
+<!-- Hero Section -->
+<section class="py-5 mb-5">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+            <span class="badge rounded-pill text-bg-success mb-3 px-3 py-2">
+                Welcome to Recipe Sharing
+            </span>
+
+            {% if user.is_authenticated %}
+                <h1 class="display-4 fw-bold mb-3">
+                    Welcome back, {{ user.full_name }}!
+                </h1>
+                <p class="lead text-secondary mb-4">
+                    Ready to discover new recipes, share your cooking ideas,
+                    and plan your next delicious meals?
+                </p>
+            {% else %}
+                <h1 class="display-4 fw-bold mb-3">
+                    Discover, Create & Share
+                    <span class="text-success">Delicious Recipes.</span>
+                </h1>
+                <p class="lead text-secondary mb-4">
+                    Find recipes using the ingredients you have,
+                    explore cooking ideas, and organize your weekly meals
+                    in one place.
+                </p>
+            {% endif %}
+
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'search:ingredient-search' %}"
+                   class="btn btn-primary btn-lg">
+                    Find Recipes
+                </a>
+
+                {% if user.is_authenticated %}
+                    <a href="{% url 'recipes:create' %}"
+                       class="btn btn-outline-primary btn-lg">
+                        Create a Recipe
+                    </a>
+                {% else %}
+                    <a href="{% url 'accounts:register' %}"
+                       class="btn btn-outline-primary btn-lg">
+                        Get Started
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="rounded-4 p-5 text-center"
+                 style="background: linear-gradient(135deg, #e5f0e7, #f8eadb);">
+                <div class="display-1 mb-3" aria-hidden="true">🍲</div>
+                <h2 class="h3 fw-bold">Your Kitchen, Your Creations</h2>
+                <p class="text-secondary mb-0">
+                    Explore recipes, organize ingredients, and make
+                    every meal easier to plan.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Search Shortcuts -->
+<section class="mb-5">
+    <div class="text-center mb-4">
+        <h2 class="fw-bold">What Would You Like to Cook?</h2>
+        <p class="text-secondary">
+            Start with ingredients you have or explore recipes.
         </p>
+    </div>
 
-        {% if user.is_authenticated %}
-            <h2>Welcome, {{ user.full_name }}!</h2>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="card h-100 border-0 shadow-sm rounded-4">
+                <div class="card-body p-4">
+                    <div class="fs-2 mb-3" aria-hidden="true">🥕</div>
+                    <h3 class="h5 fw-bold">Search by Ingredients</h3>
+                    <p class="text-secondary">
+                        Enter available ingredients and discover
+                        recipes you can prepare.
+                    </p>
+                    <a href="{% url 'search:ingredient-search' %}"
+                       class="btn btn-outline-primary">
+                        Search Ingredients
+                    </a>
+                </div>
+            </div>
+        </div>
 
-            <p>You are successfully logged in.</p>
+        <div class="col-md-6">
+            <div class="card h-100 border-0 shadow-sm rounded-4">
+                <div class="card-body p-4">
+                    <div class="fs-2 mb-3" aria-hidden="true">🔎</div>
+                    <h3 class="h5 fw-bold">Explore Recipes</h3>
+                    <p class="text-secondary">
+                        Search recipe titles, descriptions,
+                        and ingredients using full-text search.
+                    </p>
+                    <a href="{% url 'search:recipe-full-text-search' %}"
+                       class="btn btn-outline-primary">
+                        Explore Recipes
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
 
-            <form method="post" action="{% url 'accounts:logout' %}">
-                {% csrf_token %}
-                <button type="submit">Logout</button>
-            </form>
-        {% else %}
-            <h2>Get Started</h2>
+<!-- Platform Features -->
+<section class="mb-5">
+    <div class="text-center mb-4">
+        <h2 class="fw-bold">Everything You Need for Your Kitchen</h2>
+        <p class="text-secondary">
+            Useful tools to make cooking and meal planning easier.
+        </p>
+    </div>
 
-            <p>
-                <a href="{% url 'accounts:register' %}">
-                    Create Account
-                </a>
-            </p>
+    <div class="row g-4">
 
-            <p>
-                <a href="{% url 'accounts:login' %}">
-                    Login
-                </a>
-            </p>
-        {% endif %}
-    </main>
-</body>
-</html>
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 border-0 shadow-sm rounded-4">
+                <div class="card-body p-4">
+                    <div class="fs-2 mb-3" aria-hidden="true">📝</div>
+                    <h3 class="h5 fw-bold">Create Recipes</h3>
+                    <p class="text-secondary mb-0">
+                        Add ingredients with quantities and
+                        step-by-step cooking instructions.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 border-0 shadow-sm rounded-4">
+                <div class="card-body p-4">
+                    <div class="fs-2 mb-3" aria-hidden="true">❤️</div>
+                    <h3 class="h5 fw-bold">Save & Fork</h3>
+                    <p class="text-secondary mb-0">
+                        Save recipes you like and create your
+                        own independent versions.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 border-0 shadow-sm rounded-4">
+                <div class="card-body p-4">
+                    <div class="fs-2 mb-3" aria-hidden="true">🥗</div>
+                    <h3 class="h5 fw-bold">Nutrition Calculator</h3>
+                    <p class="text-secondary mb-0">
+                        Explore ingredient nutrition information
+                        per 100 grams.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 border-0 shadow-sm rounded-4">
+                <div class="card-body p-4">
+                    <div class="fs-2 mb-3" aria-hidden="true">🗓️</div>
+                    <h3 class="h5 fw-bold">Weekly Meal Planner</h3>
+                    <p class="text-secondary mb-0">
+                        Organize breakfast, lunch, and dinner
+                        throughout your week.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 border-0 shadow-sm rounded-4">
+                <div class="card-body p-4">
+                    <div class="fs-2 mb-3" aria-hidden="true">🛒</div>
+                    <h3 class="h5 fw-bold">Shopping List</h3>
+                    <p class="text-secondary mb-0">
+                        Generate shopping lists from planned meals
+                        and export them as PDF or TXT.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 border-0 shadow-sm rounded-4">
+                <div class="card-body p-4">
+                    <div class="fs-2 mb-3" aria-hidden="true">🖨️</div>
+                    <h3 class="h5 fw-bold">Print-Friendly Recipes</h3>
+                    <p class="text-secondary mb-0">
+                        View and print recipes in a clean,
+                        easy-to-read format.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+<!-- Final Call to Action -->
+{% if not user.is_authenticated %}
+<section class="rounded-4 p-4 p-md-5 text-center mb-3"
+         style="background-color: #e8f0e9;">
+    <h2 class="fw-bold mb-3">Ready to Explore?</h2>
+    <p class="text-secondary mb-4">
+        Create your account and start building your personal recipe collection.
+    </p>
+    <a href="{% url 'accounts:register' %}"
+       class="btn btn-primary btn-lg">
+        Create Your Account
+    </a>
+</section>
+{% endif %}
+
+{% endblock %}
