@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -30,7 +31,7 @@ ALLOWED_HOSTS = [
 
 
 # Production security settings
-if not DEBUG:
+if not DEBUG and "test" not in sys.argv:
     SECURE_SSL_REDIRECT = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
@@ -101,14 +102,6 @@ DATABASES = {
     }
 }
 
-# Shared PostgreSQL cache
-CACHES = {
-    "default": {
-        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
-        "LOCATION": "django_cache",
-        "TIMEOUT": 60,
-    }
-}
 
 # Password validation
 AUTH_PASSWORD_VALIDATORS = [
