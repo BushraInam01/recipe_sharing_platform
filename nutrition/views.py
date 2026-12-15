@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.cache import cache
 from django.shortcuts import redirect, render
 from django.urls import reverse
 
@@ -10,6 +11,29 @@ from .services import (
     cache_nutrition_record,
     fetch_usda_food_details,
     search_usda_foods,
+)
+
+
+USDA_RATE_LIMIT = 20  # allowed USDA lookups per user
+USDA_RATE_WINDOW = 60  # seconds
+
+
+def usda_rate_limit_exceeded(user):
+    """Return True when the user made too many USDA lookups recently."""
+    key = f"usda-lookups:{user.pk}"
+    cache.add(key, 0, USDA_RATE_WINDOW)
+
+    try:
+        count = cache.incr(key)
+    except ValueError:
+        cache.set(key, 1, USDA_RATE_WINDOW)
+        count = 1
+
+    return count > USDA_RATE_LIMIT
+
+
+RATE_LIMIT_MESSAGE = (
+    "Too many nutrition lookups. Please wait a minute and try again."
 )
 
 
@@ -42,12 +66,15 @@ def nutrition_calculator(request):
             )
 
             if nutrients_incomplete:
-                try:
-                    food_results = search_usda_foods(
-                        selected_ingredient.name
-                    )
-                except USDAAPIError as error:
-                    messages.error(request, str(error))
+                if usda_rate_limit_exceeded(request.user):
+                    messages.error(request, RATE_LIMIT_MESSAGE)
+                else:
+                    try:
+                        food_results = search_usda_foods(
+                            selected_ingredient.name
+                        )
+                    except USDAAPIError as error:
+                        messages.error(request, str(error))
 
                 if nutrition_record is not None:
                     messages.warning(
@@ -71,15 +98,21 @@ def nutrition_calculator(request):
             )
             return redirect("nutrition:calculator")
 
+        selected_ingredient = selection_form.cleaned_data["ingredient"]
+        calculator_url = (
+            f"{reverse('nutrition:calculator')}?ingredient="
+            f"{selected_ingredient.pk}"
+        )
+
+        if usda_rate_limit_exceeded(request.user):
+            messages.error(request, RATE_LIMIT_MESSAGE)
+            return redirect(calculator_url)
+
         try:
             fdc_id = int(fdc_id)
 
             if fdc_id <= 0:
                 raise ValueError("Invalid USDA Food ID.")
-
-            selected_ingredient = selection_form.cleaned_data[
-                "ingredient"
-            ]
 
             matching_foods = search_usda_foods(
                 selected_ingredient.name
@@ -110,17 +143,14 @@ def nutrition_calculator(request):
                 "Nutrition information has been saved successfully.",
             )
 
-        except (ValueError, USDAAPIError):
+        except (TypeError, ValueError, USDAAPIError):
             messages.error(
                 request,
                 "Unable to retrieve valid nutrition information. "
                 "Please try again.",
             )
 
-        return redirect(
-            f"{reverse('nutrition:calculator')}?ingredient="
-            f"{selected_ingredient.pk}"
-        )
+        return redirect(calculator_url)
 
     return render(
         request,
