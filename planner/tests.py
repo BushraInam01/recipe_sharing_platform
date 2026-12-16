@@ -5,9 +5,9 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase
 
 from accounts.models import CustomUser
-from recipes.models import Recipe
 from planner.forms import MealPlanEntryForm, WeeklyMealPlanForm
 from planner.models import MealPlanEntry, WeeklyMealPlan
+from recipes.models import Recipe
 
 
 class WeeklyMealPlanModelTests(TestCase):
@@ -44,12 +44,11 @@ class WeeklyMealPlanModelTests(TestCase):
             week_start_date=self.monday,
         )
 
-        with self.assertRaises(IntegrityError):
-            with transaction.atomic():
-                WeeklyMealPlan.objects.create(
-                    user=self.user,
-                    week_start_date=self.monday,
-                )
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            WeeklyMealPlan.objects.create(
+                user=self.user,
+                week_start_date=self.monday,
+            )
 
     def test_different_users_can_have_plans_for_same_week(self):
         other_user = CustomUser.objects.create_user(
@@ -217,16 +216,20 @@ class PlannerFormTests(TestCase):
         )
 
     def test_weekly_form_accepts_monday(self):
-        form = WeeklyMealPlanForm(data={
-            "week_start_date": "2026-12-07",
-        })
+        form = WeeklyMealPlanForm(
+            data={
+                "week_start_date": "2026-12-07",
+            }
+        )
 
         self.assertTrue(form.is_valid())
 
     def test_weekly_form_rejects_non_monday(self):
-        form = WeeklyMealPlanForm(data={
-            "week_start_date": "2026-12-08",
-        })
+        form = WeeklyMealPlanForm(
+            data={
+                "week_start_date": "2026-12-08",
+            }
+        )
 
         self.assertFalse(form.is_valid())
         self.assertIn("week_start_date", form.errors)
@@ -237,9 +240,7 @@ class PlannerFormTests(TestCase):
             meal_plan=self.plan,
         )
 
-        recipe_ids = set(
-            form.fields["recipe"].queryset.values_list("id", flat=True)
-        )
+        recipe_ids = set(form.fields["recipe"].queryset.values_list("id", flat=True))
 
         self.assertIn(self.public_recipe.pk, recipe_ids)
         self.assertIn(self.own_private_recipe.pk, recipe_ids)

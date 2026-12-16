@@ -6,8 +6,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from planner.models import MealPlanEntry, WeeklyMealPlan
-from .models import Ingredient, Recipe, RecipeIngredient, RecipeStep
 
+from .models import Ingredient, Recipe, RecipeIngredient, RecipeStep
 
 User = get_user_model()
 
@@ -70,8 +70,7 @@ class RecipeEditDeleteTests(TestCase):
         step_indexes = [
             int(key.split("-")[1])
             for key in step_data
-            if key.startswith("steps-")
-            and key.split("-")[1].isdigit()
+            if key.startswith("steps-") and key.split("-")[1].isdigit()
         ]
         total_step_forms = max(step_indexes, default=-1) + 1
 
@@ -82,7 +81,6 @@ class RecipeEditDeleteTests(TestCase):
             "preparation_time": 15,
             "cooking_time": 30,
             "servings": 4,
-
             "ingredients-TOTAL_FORMS": "1",
             "ingredients-INITIAL_FORMS": "1",
             "ingredients-MIN_NUM_FORMS": "1",
@@ -92,7 +90,6 @@ class RecipeEditDeleteTests(TestCase):
             "ingredients-0-quantity": "500",
             "ingredients-0-unit": "g",
             "ingredients-0-notes": "",
-
             "steps-TOTAL_FORMS": str(total_step_forms),
             "steps-INITIAL_FORMS": str(
                 RecipeStep.objects.filter(recipe=self.recipe).count()
@@ -138,7 +135,6 @@ class RecipeEditDeleteTests(TestCase):
                 "preparation_time": 20,
                 "cooking_time": 40,
                 "servings": 5,
-
                 "ingredients-TOTAL_FORMS": "1",
                 "ingredients-INITIAL_FORMS": "1",
                 "ingredients-MIN_NUM_FORMS": "1",
@@ -148,7 +144,6 @@ class RecipeEditDeleteTests(TestCase):
                 "ingredients-0-quantity": "2",
                 "ingredients-0-unit": "g",
                 "ingredients-0-notes": "",
-
                 "steps-TOTAL_FORMS": "1",
                 "steps-INITIAL_FORMS": "1",
                 "steps-MIN_NUM_FORMS": "1",
@@ -199,7 +194,6 @@ class RecipeEditDeleteTests(TestCase):
                     "steps-0-id": str(self.recipe_step.pk),
                     "steps-0-step_number": "2",
                     "steps-0-instruction": "Prepare the chicken.",
-
                     "steps-1-id": str(second_step.pk),
                     "steps-1-step_number": "1",
                     "steps-1-instruction": "Cook the chicken.",
@@ -246,11 +240,9 @@ class RecipeEditDeleteTests(TestCase):
                     "steps-0-step_number": "1",
                     "steps-0-instruction": "Prepare the chicken.",
                     "steps-0-DELETE": "on",
-
                     "steps-1-id": str(second_step.pk),
                     "steps-1-step_number": "1",
                     "steps-1-instruction": "Cook the chicken.",
-
                     "steps-2-id": str(third_step.pk),
                     "steps-2-step_number": "2",
                     "steps-2-instruction": "Serve the chicken.",
@@ -291,7 +283,6 @@ class RecipeEditDeleteTests(TestCase):
                     "steps-0-id": str(self.recipe_step.pk),
                     "steps-0-step_number": "1",
                     "steps-0-instruction": "Prepare the chicken.",
-
                     "steps-1-id": str(second_step.pk),
                     "steps-1-step_number": "1",
                     "steps-1-instruction": "Cook the chicken.",
@@ -322,9 +313,7 @@ class RecipeEditDeleteTests(TestCase):
         response = self.client.post(self.delete_url)
 
         self.assertEqual(response.status_code, 404)
-        self.assertTrue(
-            Recipe.objects.filter(pk=self.recipe.pk).exists()
-        )
+        self.assertTrue(Recipe.objects.filter(pk=self.recipe.pk).exists())
         self.assertIsNone(self.recipe.deleted_at)
 
     def test_owner_can_open_recipe_delete_confirmation(self):
@@ -349,9 +338,7 @@ class RecipeEditDeleteTests(TestCase):
         self.recipe.refresh_from_db()
 
         self.assertIsNotNone(self.recipe.deleted_at)
-        self.assertTrue(
-            Recipe.objects.filter(pk=self.recipe.pk).exists()
-        )
+        self.assertTrue(Recipe.objects.filter(pk=self.recipe.pk).exists())
 
     def test_owner_can_delete_recipe_used_in_own_meal_plan(self):
         self.client.force_login(self.owner)
@@ -381,9 +368,7 @@ class RecipeEditDeleteTests(TestCase):
         self.recipe.refresh_from_db()
 
         self.assertIsNotNone(self.recipe.deleted_at)
-        self.assertTrue(
-            MealPlanEntry.objects.filter(pk=entry.pk).exists()
-        )
+        self.assertTrue(MealPlanEntry.objects.filter(pk=entry.pk).exists())
 
     def test_owner_can_delete_recipe_used_in_another_users_meal_plan(self):
         self.client.force_login(self.owner)
@@ -413,9 +398,7 @@ class RecipeEditDeleteTests(TestCase):
         self.recipe.refresh_from_db()
 
         self.assertIsNotNone(self.recipe.deleted_at)
-        self.assertTrue(
-            Recipe.objects.filter(pk=self.recipe.pk).exists()
-        )
+        self.assertTrue(Recipe.objects.filter(pk=self.recipe.pk).exists())
         self.assertTrue(
             MealPlanEntry.objects.filter(
                 pk=entry.pk,

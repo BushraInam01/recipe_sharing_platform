@@ -125,9 +125,7 @@ class PlannerViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.context["days"]), 7)
 
-        displayed_dates = [
-            day["date"] for day in response.context["days"]
-        ]
+        displayed_dates = [day["date"] for day in response.context["days"]]
 
         self.assertEqual(
             displayed_dates,
@@ -167,9 +165,7 @@ class PlannerViewTests(TestCase):
         self.assertNotContains(response, "Public Chicken Curry")
 
         displayed_entries = [
-            entry
-            for day in response.context["days"]
-            for entry in day["entries"]
+            entry for day in response.context["days"] for entry in day["entries"]
         ]
 
         self.assertNotIn(self.entry, displayed_entries)
@@ -193,9 +189,7 @@ class PlannerViewTests(TestCase):
         self.assertContains(response, "My Private Rice")
 
         displayed_entries = [
-            entry
-            for day in response.context["days"]
-            for entry in day["entries"]
+            entry for day in response.context["days"] for entry in day["entries"]
         ]
 
         self.assertIn(own_entry, displayed_entries)
@@ -215,9 +209,7 @@ class PlannerViewTests(TestCase):
         self.assertContains(response, "No longer available")
 
         displayed_entries = [
-            entry
-            for day in response.context["days"]
-            for entry in day["entries"]
+            entry for day in response.context["days"] for entry in day["entries"]
         ]
 
         self.assertIn(self.entry, displayed_entries)
@@ -449,9 +441,7 @@ class PlannerViewTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 302)
-        self.assertFalse(
-            MealPlanEntry.objects.filter(pk=self.entry.pk).exists()
-        )
+        self.assertFalse(MealPlanEntry.objects.filter(pk=self.entry.pk).exists())
 
     def test_user_cannot_delete_another_users_meal_entry(self):
         other_plan = WeeklyMealPlan.objects.create(
@@ -477,9 +467,7 @@ class PlannerViewTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 404)
-        self.assertTrue(
-            MealPlanEntry.objects.filter(pk=other_entry.pk).exists()
-        )
+        self.assertTrue(MealPlanEntry.objects.filter(pk=other_entry.pk).exists())
 
     def test_get_request_does_not_delete_meal_entry(self):
         self.client.force_login(self.user)
@@ -492,6 +480,4 @@ class PlannerViewTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertTrue(
-            MealPlanEntry.objects.filter(pk=self.entry.pk).exists()
-        )
+        self.assertTrue(MealPlanEntry.objects.filter(pk=self.entry.pk).exists())

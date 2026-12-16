@@ -8,6 +8,7 @@ from .models import (
     SavedRecipe,
 )
 
+
 class RecipeIngredientInline(admin.TabularInline):
     model = RecipeIngredient
     extra = 1

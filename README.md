@@ -1,3 +1,4 @@
+
 # Recipe Sharing Platform
 
 A Django-based web application where users can create, discover, save, fork, and plan recipes. The platform also provides ingredient-based recipe search, nutrition information, and weekly shopping-list exports.
@@ -12,7 +13,7 @@ A Django-based web application where users can create, discover, save, fork, and
 ## Features
 
 ### 1. User Authentication
-- Custom user model with email-based login.
+- Custom user model with case-insensitive email-based login.
 - User registration, login, and logout.
 - Password validation and secure password hashing.
 - User-specific recipe and meal-plan access.
@@ -24,17 +25,21 @@ A Django-based web application where users can create, discover, save, fork, and
 - Support public and private recipes.
 - View and manage your own recipes.
 - Explore publicly available recipes through the Explore Recipes page.
+- Paginated recipe listings.
 
 ### 3. Ingredient-Based Search
 - Search recipes using one or multiple ingredients.
 - Support matching any or all entered ingredients.
 - PostgreSQL Full-Text Search across recipe titles, descriptions, and ingredients.
 - Respect public and private recipe permissions.
+- Paginated search results.
 
 ### 4. Nutrition Calculator
 - Look up ingredient nutrition information using USDA FoodData Central.
 - Display calories, protein, carbohydrates, and fat per 100 grams.
 - Cache retrieved nutrition information in the database.
+- Protect existing complete shared nutrition records from unauthorized overwrites.
+- Apply request rate limiting to USDA lookups.
 - Handle unavailable API results and connection errors gracefully.
 
 ### 5. Save and Fork Recipes
@@ -50,6 +55,7 @@ A Django-based web application where users can create, discover, save, fork, and
 ### 7. Weekly Meal Planner
 - Create weekly meal plans.
 - Schedule recipes for breakfast, lunch, and dinner.
+- Search for recipes when adding meals.
 - Manage planned meals and servings.
 - Generate a consolidated shopping list.
 - Export shopping lists as TXT and PDF files.
@@ -63,6 +69,7 @@ A Django-based web application where users can create, discover, save, fork, and
 - **Nutrition Data:** USDA FoodData Central API
 - **PDF Generation:** ReportLab
 - **Environment Configuration:** python-dotenv
+- **Caching:** Django local-memory cache by default
 
 ## Project Structure
 
@@ -150,6 +157,8 @@ Configure the following values:
 ```env
 SECRET_KEY=your-django-secret-key
 DEBUG=True
+ALLOWED_HOSTS=127.0.0.1,localhost
+SECURE_SSL_REDIRECT=False
 
 DB_NAME=recipe_sharing_db
 DB_USER=recipe_user
@@ -205,15 +214,57 @@ python manage.py check
 python manage.py makemigrations --check --dry-run
 ```
 
+## Production Configuration
+
+Before deploying the application:
+
+1. Set `DEBUG=False`.
+2. Configure `ALLOWED_HOSTS` with your actual domain.
+3. Use a strong, private Django `SECRET_KEY`.
+4. Configure PostgreSQL production database credentials.
+5. Configure HTTPS at your hosting server or reverse proxy.
+6. Set `SECURE_SSL_REDIRECT=True` only after HTTPS is working.
+7. Configure production static-file serving.
+
+When HTTPS is enabled, Django also enables secure session and CSRF cookies and configures HSTS.
+
+If TLS terminates at a reverse proxy, configure the proxy to set the `X-Forwarded-Proto` header correctly. Only trust this header when it is controlled by your trusted proxy.
+
+### Static Files
+
+The project uses the following static-file configuration:
+
+- `STATIC_URL = "static/"`
+- `STATIC_ROOT = BASE_DIR / "staticfiles"`
+
+Collect static files before deployment:
+
+```bash
+python manage.py collectstatic --noinput
+```
+
+Configure your production web server or hosting platform to serve the collected files.
+
+### USDA Rate Limiting and Cache
+
+USDA lookup requests are rate-limited using Django's cache.
+
+The default local-memory cache is suitable for local development and single-process deployments. For multi-worker production deployments, configure a shared cache such as Redis so rate limits are shared across workers.
+
 ## Security
 
 The application includes:
 
 - Django password hashing and password validation.
+- Case-insensitive email uniqueness and authentication.
 - Login-required access to protected functionality.
 - Ownership checks for private recipes and meal plans.
+- Visibility checks for recipes, ingredients, and shopping lists.
 - Permission checks for recipe saving and forking.
+- Protection against unauthorized changes to complete shared nutrition records.
 - CSRF protection for POST requests.
 - ORM-based database queries.
 - Environment-based secret and API-key configuration.
 - Input validation and database constraints.
+- Rate limiting for external USDA API requests.
+- Secure cookie and HTTPS settings for production deployments.

@@ -128,21 +128,14 @@ class ShoppingListTests(TestCase):
 
         self.assertEqual(len(items), 2)
 
-        quantities = {
-            item["unit"]: item["quantity"]
-            for item in items
-        }
+        quantities = {item["unit"]: item["quantity"] for item in items}
 
         self.assertEqual(quantities["piece"], Decimal("3.000"))
         self.assertEqual(quantities["clove"], Decimal("3.000"))
 
     def test_different_ingredient_notes_are_kept_separate(self):
-        self.add_ingredient(
-            self.chicken, "200", "g", notes="Boneless"
-        )
-        self.add_ingredient(
-            self.chicken, "300", "g", notes="With bones"
-        )
+        self.add_ingredient(self.chicken, "200", "g", notes="Boneless")
+        self.add_ingredient(self.chicken, "300", "g", notes="With bones")
         self.add_meal(servings=4)
 
         items = build_shopping_list(self.plan)

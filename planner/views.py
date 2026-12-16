@@ -5,11 +5,11 @@ from xml.sax.saxutils import escape
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.generic import CreateView, DeleteView, DetailView, ListView
-
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
@@ -24,7 +24,6 @@ from reportlab.platypus import (
 from .forms import MealPlanEntryForm, WeeklyMealPlanForm
 from .models import MealPlanEntry, WeeklyMealPlan
 from .services import build_shopping_list
-from django.db.models import Q
 
 
 class WeeklyMealPlanListView(LoginRequiredMixin, ListView):
@@ -34,9 +33,7 @@ class WeeklyMealPlanListView(LoginRequiredMixin, ListView):
     ordering = ["-week_start_date"]
 
     def get_queryset(self):
-        return WeeklyMealPlan.objects.filter(
-            user=self.request.user
-        )
+        return WeeklyMealPlan.objects.filter(user=self.request.user)
 
 
 class WeeklyMealPlanCreateView(LoginRequiredMixin, CreateView):
@@ -75,9 +72,7 @@ class WeeklyMealPlanDetailView(LoginRequiredMixin, DetailView):
     context_object_name = "meal_plan"
 
     def get_queryset(self):
-        return WeeklyMealPlan.objects.filter(
-            user=self.request.user
-        ).prefetch_related(
+        return WeeklyMealPlan.objects.filter(user=self.request.user).prefetch_related(
             "entries__recipe",
         )
 
@@ -87,28 +82,24 @@ class WeeklyMealPlanDetailView(LoginRequiredMixin, DetailView):
         meal_plan = self.object
         entries = list(
             meal_plan.entries.filter(
-                Q(recipe__visibility="public")
-                | Q(recipe__author=self.request.user)
+                Q(recipe__visibility="public") | Q(recipe__author=self.request.user)
             ).select_related("recipe")
         )
         days = []
 
         for day_number in range(7):
-            current_date = (
-                meal_plan.week_start_date
-                + timedelta(days=day_number)
-            )
+            current_date = meal_plan.week_start_date + timedelta(days=day_number)
 
             day_entries = [
-                entry
-                for entry in entries
-                if entry.meal_date == current_date
+                entry for entry in entries if entry.meal_date == current_date
             ]
 
-            days.append({
-                "date": current_date,
-                "entries": day_entries,
-            })
+            days.append(
+                {
+                    "date": current_date,
+                    "entries": day_entries,
+                }
+            )
 
         context["days"] = days
 
@@ -131,6 +122,7 @@ class MealPlanEntryCreateView(LoginRequiredMixin, CreateView):
         kwargs = super().get_form_kwargs()
         kwargs["user"] = self.request.user
         kwargs["meal_plan"] = self.get_meal_plan()
+        kwargs["recipe_search"] = self.request.GET.get("q", "")
         return kwargs
 
     def form_valid(self, form):
@@ -155,9 +147,7 @@ class MealPlanEntryDeleteView(LoginRequiredMixin, DeleteView):
     context_object_name = "entry"
 
     def get_queryset(self):
-        return MealPlanEntry.objects.filter(
-            meal_plan__user=self.request.user
-        )
+        return MealPlanEntry.objects.filter(meal_plan__user=self.request.user)
 
     def get_success_url(self):
         messages.success(
@@ -273,15 +263,16 @@ def shopping_list_pdf_export(request, plan_pk):
 
         for item in shopping_items:
             quantity_text = (
-                f"{format_shopping_quantity(item['quantity'])} "
-                f"{item['unit']}"
+                f"{format_shopping_quantity(item['quantity'])} {item['unit']}"
             )
 
-            table_data.append([
-                Paragraph(escape(item["ingredient"]), styles["Normal"]),
-                Paragraph(escape(quantity_text), styles["Normal"]),
-                Paragraph(escape(item["notes"] or "-"), styles["Normal"]),
-            ])
+            table_data.append(
+                [
+                    Paragraph(escape(item["ingredient"]), styles["Normal"]),
+                    Paragraph(escape(quantity_text), styles["Normal"]),
+                    Paragraph(escape(item["notes"] or "-"), styles["Normal"]),
+                ]
+            )
 
         table = Table(
             table_data,
@@ -289,16 +280,20 @@ def shopping_list_pdf_export(request, plan_pk):
             repeatRows=1,
         )
 
-        table.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), colors.lightgrey),
-            ("TEXTCOLOR", (0, 0), (-1, 0), colors.black),
-            ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
-            ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("LEFTPADDING", (0, 0), (-1, -1), 8),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 8),
-            ("TOPPADDING", (0, 0), (-1, -1), 7),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
-        ]))
+        table.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.lightgrey),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.black),
+                    ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+                    ("TOPPADDING", (0, 0), (-1, -1), 7),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+                ]
+            )
+        )
 
         story.append(table)
     else:

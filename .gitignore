@@ -1,3 +1,4 @@
+
 # Environment variables and secrets
 .env
 .env.*
@@ -12,8 +13,10 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# Local database
+# Local databases and backups
 db.sqlite3
+*.dump
+*.sql
 
 # User uploads and collected static files
 media/

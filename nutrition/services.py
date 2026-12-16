@@ -10,7 +10,6 @@ from django.db import transaction
 
 from .models import NutritionRecord
 
-
 USDA_BASE_URL = "https://api.nal.usda.gov/fdc/v1"
 REQUEST_TIMEOUT = 10
 
@@ -36,17 +35,11 @@ def _make_api_request(endpoint, params=None):
             raise USDAAPIError(
                 "USDA API rate limit reached. Try again later."
             ) from None
-        raise USDAAPIError(
-            f"USDA API request failed (HTTP {error.code})."
-        ) from None
+        raise USDAAPIError(f"USDA API request failed (HTTP {error.code}).") from None
     except (URLError, TimeoutError, OSError):
-        raise USDAAPIError(
-            "Unable to connect to USDA API. Please try again."
-        ) from None
+        raise USDAAPIError("Unable to connect to USDA API. Please try again.") from None
     except (json.JSONDecodeError, UnicodeDecodeError):
-        raise USDAAPIError(
-            "USDA API returned an invalid response."
-        ) from None
+        raise USDAAPIError("USDA API returned an invalid response.") from None
 
 
 def _normalize_word(word):
@@ -76,8 +69,7 @@ def _is_relevant_food(query, description):
         return False
 
     normalized_query = " ".join(
-        _normalize_word(word)
-        for word in re.findall(r"[a-z0-9]+", query.casefold())
+        _normalize_word(word) for word in re.findall(r"[a-z0-9]+", query.casefold())
     )
 
     if normalized_query == "water":
@@ -135,11 +127,7 @@ def search_usda_foods(query):
 
 
 def fetch_usda_food_details(fdc_id):
-    if (
-        isinstance(fdc_id, bool)
-        or not isinstance(fdc_id, int)
-        or fdc_id <= 0
-    ):
+    if isinstance(fdc_id, bool) or not isinstance(fdc_id, int) or fdc_id <= 0:
         raise ValueError("Invalid USDA Food ID.")
 
     return _make_api_request(f"food/{fdc_id}")
@@ -153,9 +141,7 @@ def extract_nutrients(food_data):
         1004: "fat_per_100g",
     }
 
-    nutrients = {
-        field: None for field in nutrient_mapping.values()
-    }
+    nutrients = {field: None for field in nutrient_mapping.values()}
     calorie_fallback = None
 
     for item in food_data.get("foodNutrients", []):
@@ -188,27 +174,57 @@ def extract_nutrients(food_data):
     return nutrients
 
 
+def nutrition_record_is_complete(record):
+    return record is not None and all(
+        value is not None
+        for value in (
+            record.calories_per_100g,
+            record.protein_per_100g,
+            record.carbohydrates_per_100g,
+            record.fat_per_100g,
+        )
+    )
+
+
 @transaction.atomic
-def cache_nutrition_record(ingredient, food_data):
+def cache_nutrition_record(ingredient, food_data, *, allow_overwrite=False):
     fdc_id = food_data.get("fdcId")
 
-    if (
-        isinstance(fdc_id, bool)
-        or not isinstance(fdc_id, int)
-        or fdc_id <= 0
-    ):
+    if isinstance(fdc_id, bool) or not isinstance(fdc_id, int) or fdc_id <= 0:
         raise ValueError("USDA response has an invalid Food ID.")
 
     nutrients = extract_nutrients(food_data)
 
-    record, _ = NutritionRecord.objects.update_or_create(
-        ingredient=ingredient,
-        defaults={
-            "source": "USDA FoodData Central",
-            "source_food_id": fdc_id,
-            **nutrients,
-        },
+    # Lock the ingredient row so simultaneous requests cannot both
+    # replace or create its shared nutrition record.
+    type(ingredient).objects.select_for_update().get(pk=ingredient.pk)
+
+    record = (
+        NutritionRecord.objects.select_for_update()
+        .filter(ingredient=ingredient)
+        .first()
     )
+
+    if nutrition_record_is_complete(record) and not allow_overwrite:
+        raise PermissionError(
+            "Complete nutrition data already exists for this ingredient."
+        )
+
+    if record is None:
+        record = NutritionRecord.objects.create(
+            ingredient=ingredient,
+            source="USDA FoodData Central",
+            source_food_id=fdc_id,
+            **nutrients,
+        )
+    else:
+        record.source = "USDA FoodData Central"
+        record.source_food_id = fdc_id
+
+        for field, value in nutrients.items():
+            setattr(record, field, value)
+
+        record.save()
 
     if ingredient.usda_fdc_id != fdc_id:
         ingredient.usda_fdc_id = fdc_id

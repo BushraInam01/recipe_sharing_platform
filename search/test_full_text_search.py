@@ -103,9 +103,7 @@ class RecipeFullTextSearchTests(TestCase):
         )
 
     def test_full_text_search_page_loads(self):
-        response = self.client.get(
-            reverse("search:recipe-full-text-search")
-        )
+        response = self.client.get(reverse("search:recipe-full-text-search"))
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Search Recipes")
@@ -179,10 +177,7 @@ class RecipeFullTextSearchTests(TestCase):
     def test_search_results_do_not_contain_duplicate_recipes(self):
         response = self.search("chicken")
 
-        recipe_ids = [
-            recipe.pk
-            for recipe in response.context["results"]
-        ]
+        recipe_ids = [recipe.pk for recipe in response.context["results"]]
 
         self.assertEqual(
             len(recipe_ids),

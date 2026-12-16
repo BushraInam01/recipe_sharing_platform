@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}
 
 {% block title %}Add Meal | Recipe Sharing{% endblock %}
@@ -35,6 +36,17 @@
         outline: 0;
         box-shadow: 0 0 0 .2rem rgba(49, 92, 69, .12);
     }
+
+    .recipe-search {
+        background: #f8faf8;
+        border: 1px solid #e0e8e1;
+        border-radius: .9rem;
+        padding: 1.25rem;
+    }
+
+    .recipe-search input {
+        min-width: 0;
+    }
 </style>
 {% endblock %}
 
@@ -63,6 +75,41 @@
                 Servings will default to the recipe's original amount.
             </p>
 
+            <div class="recipe-search mb-4">
+                <label for="recipe-search" class="form-label fw-semibold">
+                    Find a Recipe
+                </label>
+
+                <form method="get" action="">
+                    <div class="d-flex flex-wrap gap-2">
+                        <input
+                            type="search"
+                            id="recipe-search"
+                            name="q"
+                            class="form-control flex-grow-1"
+                            value="{{ request.GET.q }}"
+                            placeholder="Search recipes by title..."
+                            aria-label="Search recipes by title"
+                        >
+
+                        <button type="submit" class="btn btn-outline-success">
+                            Search
+                        </button>
+
+                        {% if request.GET.q %}
+                            <a href="{{ request.path }}"
+                               class="btn btn-outline-secondary">
+                                Clear
+                            </a>
+                        {% endif %}
+                    </div>
+                </form>
+
+                <div class="form-text mt-2">
+                    Search public recipes, your own recipes, and saved recipes.
+                </div>
+            </div>
+
             <form method="post">
                 {% csrf_token %}
 
@@ -80,6 +127,12 @@
                         </label>
 
                         {{ field }}
+
+                        {% if field.name == "recipe" %}
+                            <div class="form-text">
+                                Select a recipe from the filtered list.
+                            </div>
+                        {% endif %}
 
                         {% if field.name == "servings" %}
                             <div class="form-text">

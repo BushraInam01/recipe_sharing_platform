@@ -13,6 +13,16 @@ class CustomUserCreationForm(UserCreationForm):
         model = CustomUser
         fields = ("email", "full_name")
 
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+
+        if CustomUser.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError(
+                "An account with this email address already exists."
+            )
+
+        return email
+
 
 class CustomUserChangeForm(UserChangeForm):
     class Meta:
@@ -31,3 +41,6 @@ class EmailAuthenticationForm(AuthenticationForm):
             }
         ),
     )
+
+    def clean_username(self):
+        return self.cleaned_data["username"].strip().lower()

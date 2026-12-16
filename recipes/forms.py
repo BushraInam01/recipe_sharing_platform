@@ -7,6 +7,7 @@ from .models import (
     RecipeIngredient,
     RecipeStep,
 )
+from .utils import clean_ingredient_name, normalize_ingredient_name
 
 
 class IngredientAutocompleteWidget(forms.TextInput):
@@ -36,9 +37,7 @@ class RecipeForm(forms.ModelForm):
             "servings",
         )
         widgets = {
-            "title": forms.TextInput(
-                attrs={"placeholder": "Enter recipe title"}
-            ),
+            "title": forms.TextInput(attrs={"placeholder": "Enter recipe title"}),
             "description": forms.Textarea(
                 attrs={"rows": 4, "placeholder": "Describe your recipe"}
             ),
@@ -59,35 +58,27 @@ class RecipeIngredientForm(forms.ModelForm):
         model = RecipeIngredient
         fields = ("quantity", "unit", "notes")
         widgets = {
-            "quantity": forms.NumberInput(
-                attrs={"min": "0.001", "step": "0.001"}
-            ),
-            "notes": forms.TextInput(
-                attrs={"placeholder": "Optional notes"}
-            ),
+            "quantity": forms.NumberInput(attrs={"min": "0.001", "step": "0.001"}),
+            "notes": forms.TextInput(attrs={"placeholder": "Optional notes"}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
         if self.instance and self.instance.pk:
-            self.fields["ingredient_name"].initial = (
-                self.instance.ingredient.name
-            )
+            self.fields["ingredient_name"].initial = self.instance.ingredient.name
 
     def clean_ingredient_name(self):
-        name = self.cleaned_data["ingredient_name"].strip()
+        name = clean_ingredient_name(self.cleaned_data["ingredient_name"])
 
         if not name:
-            raise forms.ValidationError(
-                "Please enter an ingredient name."
-            )
+            raise forms.ValidationError("Please enter an ingredient name.")
 
         return name
 
     def save(self, commit=True):
         ingredient_name = self.cleaned_data["ingredient_name"]
-        normalized_name = ingredient_name.casefold()
+        normalized_name = normalize_ingredient_name(ingredient_name)
 
         ingredient, _ = Ingredient.objects.get_or_create(
             normalized_name=normalized_name,
@@ -97,6 +88,7 @@ class RecipeIngredientForm(forms.ModelForm):
         self.instance.ingredient = ingredient
 
         return super().save(commit=commit)
+
 
 class RecipeStepForm(forms.ModelForm):
     step_number = forms.IntegerField(
@@ -123,7 +115,6 @@ class RecipeStepForm(forms.ModelForm):
 
     def validate_unique(self):
         """Validate step-number uniqueness across the complete formset."""
-        pass
 
 
 RecipeIngredientFormSet = inlineformset_factory(
@@ -138,6 +129,18 @@ RecipeIngredientFormSet = inlineformset_factory(
     validate_max=True,
 )
 
+
+RecipeStepFormSet = inlineformset_factory(
+    Recipe,
+    RecipeStep,
+    form=RecipeStepForm,
+    extra=1,
+    can_delete=True,
+    min_num=1,
+    validate_min=True,
+    max_num=50,
+    validate_max=True,
+)
 
 RecipeStepFormSet = inlineformset_factory(
     Recipe,

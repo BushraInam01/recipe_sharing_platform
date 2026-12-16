@@ -6,6 +6,8 @@ from django.db import models
 from django.db.models import F, Q
 from django.db.models.functions import Lower
 
+from .utils import clean_ingredient_name, normalize_ingredient_name
+
 
 class Recipe(models.Model):
     class Visibility(models.TextChoices):
@@ -81,8 +83,7 @@ class Recipe(models.Model):
                 name="recipe_servings_positive",
             ),
             models.CheckConstraint(
-                condition=Q(parent_recipe__isnull=True)
-                | ~Q(parent_recipe=F("id")),
+                condition=Q(parent_recipe__isnull=True) | ~Q(parent_recipe=F("id")),
                 name="recipe_cannot_fork_itself",
             ),
         ]
@@ -118,8 +119,8 @@ class Ingredient(models.Model):
         ]
 
     def save(self, *args, **kwargs):
-        self.name = self.name.strip()
-        self.normalized_name = self.name.casefold()
+        self.name = clean_ingredient_name(self.name)
+        self.normalized_name = normalize_ingredient_name(self.name)
         super().save(*args, **kwargs)
 
     def __str__(self):

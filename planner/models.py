@@ -32,21 +32,13 @@ class WeeklyMealPlan(models.Model):
     def clean(self):
         super().clean()
 
-        if (
-            self.week_start_date
-            and self.week_start_date.weekday() != 0
-        ):
-            raise ValidationError({
-                "week_start_date": (
-                    "The week must start on a Monday."
-                )
-            })
+        if self.week_start_date and self.week_start_date.weekday() != 0:
+            raise ValidationError(
+                {"week_start_date": ("The week must start on a Monday.")}
+            )
 
     def __str__(self):
-        return (
-            f"{self.user.email} - "
-            f"Week of {self.week_start_date}"
-        )
+        return f"{self.user.email} - Week of {self.week_start_date}"
 
 
 class MealPlanEntry(models.Model):
@@ -102,14 +94,11 @@ class MealPlanEntry(models.Model):
             week_end = week_start + timedelta(days=6)
 
             if not week_start <= self.meal_date <= week_end:
-                raise ValidationError({
-                    "meal_date": (
-                        "Meal date must be within the selected week."
-                    )
-                })
+                raise ValidationError(
+                    {"meal_date": ("Meal date must be within the selected week.")}
+                )
 
     def __str__(self):
         return (
-            f"{self.recipe.title} - "
-            f"{self.meal_date} - {self.get_meal_type_display()}"
+            f"{self.recipe.title} - {self.meal_date} - {self.get_meal_type_display()}"
         )

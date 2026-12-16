@@ -4,6 +4,7 @@ from unittest.mock import patch
 from django.test import TestCase, override_settings
 
 from recipes.models import Ingredient
+
 from .models import NutritionRecord
 from .services import (
     USDAAPIError,
@@ -15,7 +16,6 @@ from .services import (
 
 
 class USDAFoodSearchTests(TestCase):
-
     @patch("nutrition.services._make_api_request")
     def test_search_returns_food_results(self, mock_request):
         mock_request.return_value = {
@@ -228,7 +228,6 @@ class USDAFoodSearchTests(TestCase):
 
 
 class USDAFoodDetailsTests(TestCase):
-
     @patch("nutrition.services._make_api_request")
     def test_fetches_food_details(self, mock_request):
         mock_request.return_value = {
@@ -249,7 +248,6 @@ class USDAFoodDetailsTests(TestCase):
 
 
 class NutrientExtractionTests(TestCase):
-
     def test_extracts_supported_nutrients(self):
         food_data = {
             "foodNutrients": [
@@ -264,7 +262,7 @@ class NutrientExtractionTests(TestCase):
 
         self.assertEqual(
             result["calories_per_100g"],
-            Decimal("165"),
+            Decimal(165),
         )
         self.assertEqual(
             result["protein_per_100g"],
@@ -272,7 +270,7 @@ class NutrientExtractionTests(TestCase):
         )
         self.assertEqual(
             result["carbohydrates_per_100g"],
-            Decimal("0"),
+            Decimal(0),
         )
         self.assertEqual(
             result["fat_per_100g"],
@@ -302,11 +300,8 @@ class NutrientExtractionTests(TestCase):
 
 
 class NutritionCacheTests(TestCase):
-
     def setUp(self):
-        self.ingredient = Ingredient.objects.create(
-            name="Chicken"
-        )
+        self.ingredient = Ingredient.objects.create(name="Chicken")
 
         self.food_data = {
             "fdcId": 12345,
@@ -328,13 +323,13 @@ class NutritionCacheTests(TestCase):
         self.assertEqual(record.source_food_id, 12345)
         self.assertEqual(
             record.calories_per_100g,
-            Decimal("165"),
+            Decimal(165),
         )
 
         self.ingredient.refresh_from_db()
         self.assertEqual(self.ingredient.usda_fdc_id, 12345)
 
-    def test_updates_existing_record_instead_of_creating_duplicate(
+    def test_complete_existing_record_cannot_be_overwritten_by_default(
         self,
     ):
         first_record = cache_nutrition_record(
@@ -346,20 +341,75 @@ class NutritionCacheTests(TestCase):
             "fdcId": 67890,
             "foodNutrients": [
                 {"nutrient": {"id": 1008}, "amount": 200},
+                {"nutrient": {"id": 1003}, "amount": 20},
+                {"nutrient": {"id": 1005}, "amount": 10},
+                {"nutrient": {"id": 1004}, "amount": 5},
+            ],
+        }
+
+        with self.assertRaises(PermissionError):
+            cache_nutrition_record(
+                self.ingredient,
+                updated_data,
+            )
+
+        first_record.refresh_from_db()
+
+        self.assertEqual(first_record.source_food_id, 12345)
+        self.assertEqual(
+            first_record.calories_per_100g,
+            Decimal(165),
+        )
+
+    def test_staff_can_explicitly_overwrite_complete_record(self):
+        first_record = cache_nutrition_record(
+            self.ingredient,
+            self.food_data,
+        )
+
+        updated_data = {
+            "fdcId": 67890,
+            "foodNutrients": [
+                {"nutrient": {"id": 1008}, "amount": 200},
+                {"nutrient": {"id": 1003}, "amount": 20},
+                {"nutrient": {"id": 1005}, "amount": 10},
+                {"nutrient": {"id": 1004}, "amount": 5},
             ],
         }
 
         second_record = cache_nutrition_record(
             self.ingredient,
             updated_data,
+            allow_overwrite=True,
         )
 
         self.assertEqual(first_record.pk, second_record.pk)
-        self.assertEqual(NutritionRecord.objects.count(), 1)
         self.assertEqual(second_record.source_food_id, 67890)
         self.assertEqual(
             second_record.calories_per_100g,
-            Decimal("200"),
+            Decimal(200),
+        )
+        self.assertEqual(NutritionRecord.objects.count(), 1)
+
+    def test_incomplete_existing_record_can_be_updated(self):
+        cache_nutrition_record(
+            self.ingredient,
+            {
+                "fdcId": 12345,
+                "foodNutrients": [],
+            },
+        )
+
+        updated_record = cache_nutrition_record(
+            self.ingredient,
+            self.food_data,
+        )
+
+        self.assertEqual(NutritionRecord.objects.count(), 1)
+        self.assertEqual(updated_record.source_food_id, 12345)
+        self.assertEqual(
+            updated_record.calories_per_100g,
+            Decimal(165),
         )
 
     def test_missing_nutrients_are_cached_as_none(self):
@@ -388,7 +438,6 @@ class NutritionCacheTests(TestCase):
 
 
 class USDAConfigurationTests(TestCase):
-
     @override_settings(USDA_API_KEY="")
     def test_missing_api_key_raises_clear_error(self):
         from nutrition.services import _make_api_request
@@ -403,6 +452,7 @@ class USDAConfigurationTests(TestCase):
     @override_settings(USDA_API_KEY="test-api-key")
     def test_api_timeout_raises_clear_error(self, mock_urlopen):
         from urllib.error import URLError
+
         from nutrition.services import _make_api_request
 
         mock_urlopen.side_effect = URLError("Connection timed out")

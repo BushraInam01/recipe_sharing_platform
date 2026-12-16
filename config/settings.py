@@ -1,9 +1,7 @@
 import os
-import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
-
 
 # Base directory
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -16,9 +14,7 @@ USDA_API_KEY = os.getenv("USDA_API_KEY", "")
 
 # Security settings
 SECRET_KEY = os.environ["SECRET_KEY"]
-
 DEBUG = os.getenv("DEBUG", "False").lower() == "true"
-
 
 ALLOWED_HOSTS = [
     host.strip()
@@ -29,14 +25,15 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
+# HTTPS security is explicitly enabled through environment configuration.
+SECURE_SSL_REDIRECT = os.getenv("SECURE_SSL_REDIRECT", "False").lower() == "true"
+SESSION_COOKIE_SECURE = SECURE_SSL_REDIRECT
+CSRF_COOKIE_SECURE = SECURE_SSL_REDIRECT
 
-# Production security settings
-if not DEBUG and "test" not in sys.argv:
-    SECURE_SSL_REDIRECT = True
-    SESSION_COOKIE_SECURE = True
-    CSRF_COOKIE_SECURE = True
+if SECURE_SSL_REDIRECT:
     SECURE_HSTS_SECONDS = 3600
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
 
 # Application definition
 INSTALLED_APPS = [
@@ -46,8 +43,6 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-
-    # Project applications
     "accounts",
     "recipes",
     "search",
@@ -70,7 +65,6 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = "config.urls"
 
-
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
@@ -85,7 +79,6 @@ TEMPLATES = [
         },
     },
 ]
-
 
 WSGI_APPLICATION = "config.wsgi.application"
 
@@ -107,43 +100,31 @@ DATABASES = {
 AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": (
-            "django.contrib.auth.password_validation."
-            "UserAttributeSimilarityValidator"
+            "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"
         ),
     },
     {
-        "NAME": (
-            "django.contrib.auth.password_validation."
-            "MinimumLengthValidator"
-        ),
+        "NAME": ("django.contrib.auth.password_validation.MinimumLengthValidator"),
     },
     {
-        "NAME": (
-            "django.contrib.auth.password_validation."
-            "CommonPasswordValidator"
-        ),
+        "NAME": ("django.contrib.auth.password_validation.CommonPasswordValidator"),
     },
     {
-        "NAME": (
-            "django.contrib.auth.password_validation."
-            "NumericPasswordValidator"
-        ),
+        "NAME": ("django.contrib.auth.password_validation.NumericPasswordValidator"),
     },
 ]
 
 
 # Internationalization
 LANGUAGE_CODE = "en-us"
-
 TIME_ZONE = "Asia/Karachi"
-
 USE_I18N = True
-
 USE_TZ = True
 
 
 # Static files
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 
 # Email configuration
@@ -152,6 +133,7 @@ EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
 # Default primary key field type
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
 
 # Authentication redirects
 LOGIN_URL = "accounts:login"

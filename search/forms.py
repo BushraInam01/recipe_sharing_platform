@@ -1,5 +1,6 @@
 from django import forms
 
+
 class IngredientSearchForm(forms.Form):
     ingredients = forms.CharField(
         label="Available ingredients",
@@ -27,11 +28,7 @@ class IngredientSearchForm(forms.Form):
     def clean_ingredients(self):
         raw_value = self.cleaned_data["ingredients"]
 
-        ingredients = [
-            item.strip()
-            for item in raw_value.split(",")
-            if item.strip()
-        ]
+        ingredients = [item.strip() for item in raw_value.split(",") if item.strip()]
 
         normalized = []
         seen = set()
@@ -44,9 +41,7 @@ class IngredientSearchForm(forms.Form):
                 normalized.append(ingredient)
 
         if not normalized:
-            raise forms.ValidationError(
-                "Please enter at least one ingredient."
-            )
+            raise forms.ValidationError("Please enter at least one ingredient.")
 
         if len(normalized) > 20:
             raise forms.ValidationError(
@@ -74,8 +69,6 @@ class RecipeFullTextSearchForm(forms.Form):
         query = self.cleaned_data["query"].strip()
 
         if not query:
-            raise forms.ValidationError(
-                "Please enter a search term."
-            )
+            raise forms.ValidationError("Please enter a search term.")
 
         return query

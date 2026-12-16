@@ -69,18 +69,16 @@ class RecipeModelTests(TestCase):
         )
 
     def test_recipe_cannot_have_zero_servings(self):
-        with self.assertRaises(IntegrityError):
-            with transaction.atomic():
-                self.create_recipe(servings=0)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            self.create_recipe(servings=0)
 
     def test_recipe_cannot_fork_itself(self):
         recipe = self.create_recipe()
 
-        with self.assertRaises(IntegrityError):
-            with transaction.atomic():
-                Recipe.objects.filter(pk=recipe.pk).update(
-                    parent_recipe=recipe,
-                )
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Recipe.objects.filter(pk=recipe.pk).update(
+                parent_recipe=recipe,
+            )
 
 
 class IngredientModelTests(TestCase):
@@ -95,21 +93,21 @@ class IngredientModelTests(TestCase):
     def test_duplicate_normalized_name_is_rejected(self):
         Ingredient.objects.create(name="Onion")
 
-        with self.assertRaises(IntegrityError):
-            with transaction.atomic():
-                Ingredient.objects.create(name="onion")
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Ingredient.objects.create(name="onion")
 
     def test_database_rejects_case_insensitive_duplicate(self):
         Ingredient.objects.create(name="Onion")
 
-        with self.assertRaises(IntegrityError):
-            with transaction.atomic():
-                Ingredient.objects.bulk_create([
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Ingredient.objects.bulk_create(
+                [
                     Ingredient(
                         name="ONION",
                         normalized_name="different-value",
                     )
-                ])
+                ]
+            )
 
 
 class RecipeIngredientModelTests(TestCase):
@@ -173,14 +171,13 @@ class RecipeIngredientModelTests(TestCase):
         )
 
     def test_zero_quantity_is_rejected_by_database(self):
-        with self.assertRaises(IntegrityError):
-            with transaction.atomic():
-                RecipeIngredient.objects.create(
-                    recipe=self.recipe,
-                    ingredient=self.ingredient,
-                    quantity=Decimal("0"),
-                    unit=RecipeIngredient.Unit.GRAM,
-                )
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            RecipeIngredient.objects.create(
+                recipe=self.recipe,
+                ingredient=self.ingredient,
+                quantity=Decimal(0),
+                unit=RecipeIngredient.Unit.GRAM,
+            )
 
 
 class RecipeStepModelTests(TestCase):
@@ -217,13 +214,12 @@ class RecipeStepModelTests(TestCase):
             instruction="Wash the rice.",
         )
 
-        with self.assertRaises(IntegrityError):
-            with transaction.atomic():
-                RecipeStep.objects.create(
-                    recipe=self.recipe,
-                    step_number=1,
-                    instruction="Boil the rice.",
-                )
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            RecipeStep.objects.create(
+                recipe=self.recipe,
+                step_number=1,
+                instruction="Boil the rice.",
+            )
 
 
 class SavedRecipeModelTests(TestCase):
@@ -258,12 +254,11 @@ class SavedRecipeModelTests(TestCase):
             recipe=self.recipe,
         )
 
-        with self.assertRaises(IntegrityError):
-            with transaction.atomic():
-                SavedRecipe.objects.create(
-                    user=self.user,
-                    recipe=self.recipe,
-                )
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            SavedRecipe.objects.create(
+                user=self.user,
+                recipe=self.recipe,
+            )
 
 
 class RecipeAdminTests(TestCase):
@@ -299,9 +294,7 @@ class RecipeAdminTests(TestCase):
     def test_recipe_admin_has_ingredient_and_step_inlines(self):
         recipe_admin = admin.site._registry[Recipe]
 
-        inline_models = {
-            inline.model for inline in recipe_admin.inlines
-        }
+        inline_models = {inline.model for inline in recipe_admin.inlines}
 
         self.assertEqual(
             inline_models,
@@ -341,15 +334,11 @@ class RecipeAdminIntegrationTests(TestCase):
         self.client.force_login(self.admin_user)
 
     def test_recipe_admin_add_page_loads(self):
-        response = self.client.get(
-            reverse("admin:recipes_recipe_add")
-        )
+        response = self.client.get(reverse("admin:recipes_recipe_add"))
 
         self.assertEqual(response.status_code, 200)
 
     def test_ingredient_admin_page_loads(self):
-        response = self.client.get(
-            reverse("admin:recipes_ingredient_changelist")
-        )
+        response = self.client.get(reverse("admin:recipes_ingredient_changelist"))
 
         self.assertEqual(response.status_code, 200)

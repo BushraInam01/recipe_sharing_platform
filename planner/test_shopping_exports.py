@@ -9,7 +9,6 @@ from django.utils import timezone
 from planner.models import MealPlanEntry, WeeklyMealPlan
 from recipes.models import Ingredient, Recipe, RecipeIngredient
 
-
 User = get_user_model()
 
 
@@ -50,7 +49,7 @@ class ShoppingListExportTests(TestCase):
         RecipeIngredient.objects.create(
             recipe=self.recipe,
             ingredient=self.ingredient,
-            quantity=Decimal("500"),
+            quantity=Decimal(500),
             unit="g",
         )
 

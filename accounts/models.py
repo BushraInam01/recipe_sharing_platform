@@ -1,10 +1,17 @@
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.contrib.auth.models import PermissionsMixin
 from django.db import models
+from django.db.models.functions import Lower
 from django.utils import timezone
 
 
 class CustomUserManager(BaseUserManager):
+    def normalize_email(self, email):
+        return super().normalize_email(email).strip().lower()
+
+    def get_by_natural_key(self, username):
+        return self.get(email__iexact=username.strip())
+
     def create_user(self, email, full_name, password=None, **extra_fields):
         if not email:
             raise ValueError("An email address is required.")
@@ -59,6 +66,12 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
 
     class Meta:
         ordering = ["-date_joined"]
+        constraints = [
+            models.UniqueConstraint(
+                Lower("email"),
+                name="accounts_email_ci_unique",
+            ),
+        ]
 
     def __str__(self):
         return self.email

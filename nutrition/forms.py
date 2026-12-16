@@ -1,9 +1,11 @@
 from django import forms
-from recipes.models import Ingredient
+
+from recipes.selectors import get_visible_ingredients
+
 
 class NutritionSearchForm(forms.Form):
     ingredient = forms.ModelChoiceField(
-        queryset=Ingredient.objects.none(),
+        queryset=None,
         label="Select Ingredient",
         empty_label="Choose an ingredient",
         widget=forms.Select(
@@ -13,9 +15,11 @@ class NutritionSearchForm(forms.Form):
         ),
     )
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
 
-        self.fields["ingredient"].queryset = (
-            Ingredient.objects.order_by("name")
+        # Only ingredients from recipes the user may see, so names from
+        # other people's private recipes never appear in the dropdown.
+        self.fields["ingredient"].queryset = get_visible_ingredients(user).order_by(
+            "name"
         )

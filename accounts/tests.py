@@ -4,7 +4,6 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 
-
 from .admin import CustomUserAdmin
 from .forms import CustomUserChangeForm, CustomUserCreationForm
 from .models import CustomUser
@@ -40,13 +39,12 @@ class CustomUserModelTests(TestCase):
         self.assertIsNone(authenticated_user)
 
     def test_duplicate_email_is_rejected(self):
-        with self.assertRaises(IntegrityError):
-            with transaction.atomic():
-                CustomUser.objects.create_user(
-                    email="user@example.com",
-                    full_name="Another User",
-                    password="AnotherPassword@123",
-                )
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            CustomUser.objects.create_user(
+                email="user@example.com",
+                full_name="Another User",
+                password="AnotherPassword@123",
+            )
 
     def test_superuser_permissions(self):
         admin_user = CustomUser.objects.create_superuser(
@@ -57,6 +55,23 @@ class CustomUserModelTests(TestCase):
         self.assertTrue(admin_user.is_staff)
         self.assertTrue(admin_user.is_superuser)
         self.assertTrue(admin_user.is_active)
+
+    def test_user_email_is_fully_lowercased(self):
+        user = CustomUser.objects.create_user(
+            email="Alice@Example.COM",
+            full_name="Alice",
+            password="StrongPassword@123",
+        )
+
+        self.assertEqual(user.email, "alice@example.com")
+
+    def test_duplicate_email_with_different_case_is_rejected(self):
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            CustomUser.objects.create_user(
+                email="USER@EXAMPLE.COM",
+                full_name="Another User",
+                password="AnotherPassword@123",
+            )
 
 
 class CustomUserAdminTests(TestCase):
@@ -97,9 +112,7 @@ class CustomUserAdminIntegrationTests(TestCase):
         self.client.force_login(self.admin_user)
 
     def test_admin_add_user_page_loads(self):
-        response = self.client.get(
-            reverse("admin:accounts_customuser_add")
-        )
+        response = self.client.get(reverse("admin:accounts_customuser_add"))
 
         self.assertEqual(response.status_code, 200)
 
@@ -117,10 +130,6 @@ class CustomUserAdminIntegrationTests(TestCase):
 
         self.assertEqual(response.status_code, 302)
 
-        created_user = CustomUser.objects.get(
-            email="created@example.com"
-        )
+        created_user = CustomUser.objects.get(email="created@example.com")
 
-        self.assertTrue(
-            created_user.check_password("StrongPassword@123")
-        )
+        self.assertTrue(created_user.check_password("StrongPassword@123"))

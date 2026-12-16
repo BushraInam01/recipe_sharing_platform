@@ -1,4 +1,5 @@
 from django.urls import path
+
 from .views import RegisterView, UserLoginView, UserLogoutView
 
 app_name = "accounts"

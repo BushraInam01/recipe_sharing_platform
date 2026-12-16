@@ -1,4 +1,5 @@
 from django.urls import path
+
 from .views import ingredient_search, recipe_full_text_search
 
 app_name = "search"

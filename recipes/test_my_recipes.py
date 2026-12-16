@@ -3,6 +3,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import CustomUser
+
 from .models import Recipe
 
 
@@ -134,10 +135,7 @@ class MyRecipesViewTests(TestCase):
 
         response = self.client.get(self.url)
 
-        recipe_ids = [
-            recipe.pk
-            for recipe in response.context["recipes"]
-        ]
+        recipe_ids = [recipe.pk for recipe in response.context["recipes"]]
 
         self.assertEqual(response.status_code, 200)
         self.assertNotIn(deleted_recipe.pk, recipe_ids)

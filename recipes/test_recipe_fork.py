@@ -2,6 +2,7 @@ from django.test import Client, TestCase
 from django.urls import reverse
 
 from accounts.models import CustomUser
+
 from .models import Ingredient, Recipe, RecipeIngredient, RecipeStep
 
 
@@ -150,9 +151,7 @@ class RecipeForkTests(TestCase):
     def test_fork_copies_recipe_details(self):
         self.client.force_login(self.other_user)
 
-        self.client.post(
-            reverse("recipes:fork", args=[self.public_recipe.pk])
-        )
+        self.client.post(reverse("recipes:fork", args=[self.public_recipe.pk]))
 
         forked_recipe = Recipe.objects.get(author=self.other_user)
 
@@ -177,18 +176,14 @@ class RecipeForkTests(TestCase):
     def test_fork_copies_all_ingredients_and_notes(self):
         self.client.force_login(self.other_user)
 
-        self.client.post(
-            reverse("recipes:fork", args=[self.public_recipe.pk])
-        )
+        self.client.post(reverse("recipes:fork", args=[self.public_recipe.pk]))
 
         forked_recipe = Recipe.objects.get(author=self.other_user)
 
         original_ingredients = list(
             self.public_recipe.recipe_ingredients.order_by("id")
         )
-        forked_ingredients = list(
-            forked_recipe.recipe_ingredients.order_by("id")
-        )
+        forked_ingredients = list(forked_recipe.recipe_ingredients.order_by("id"))
 
         self.assertEqual(len(forked_ingredients), 2)
 
@@ -205,18 +200,12 @@ class RecipeForkTests(TestCase):
     def test_fork_copies_all_cooking_steps(self):
         self.client.force_login(self.other_user)
 
-        self.client.post(
-            reverse("recipes:fork", args=[self.public_recipe.pk])
-        )
+        self.client.post(reverse("recipes:fork", args=[self.public_recipe.pk]))
 
         forked_recipe = Recipe.objects.get(author=self.other_user)
 
-        original_steps = list(
-            self.public_recipe.steps.order_by("step_number")
-        )
-        forked_steps = list(
-            forked_recipe.steps.order_by("step_number")
-        )
+        original_steps = list(self.public_recipe.steps.order_by("step_number"))
+        forked_steps = list(forked_recipe.steps.order_by("step_number"))
 
         self.assertEqual(len(forked_steps), 2)
 
@@ -228,9 +217,7 @@ class RecipeForkTests(TestCase):
     def test_changes_to_fork_do_not_change_original_recipe(self):
         self.client.force_login(self.other_user)
 
-        self.client.post(
-            reverse("recipes:fork", args=[self.public_recipe.pk])
-        )
+        self.client.post(reverse("recipes:fork", args=[self.public_recipe.pk]))
 
         forked_recipe = Recipe.objects.get(author=self.other_user)
 
@@ -270,14 +257,10 @@ class RecipeForkTests(TestCase):
     def test_fork_does_not_change_original_ingredient_or_step_counts(self):
         self.client.force_login(self.other_user)
 
-        original_ingredient_count = (
-            self.public_recipe.recipe_ingredients.count()
-        )
+        original_ingredient_count = self.public_recipe.recipe_ingredients.count()
         original_step_count = self.public_recipe.steps.count()
 
-        self.client.post(
-            reverse("recipes:fork", args=[self.public_recipe.pk])
-        )
+        self.client.post(reverse("recipes:fork", args=[self.public_recipe.pk]))
 
         self.assertEqual(
             self.public_recipe.recipe_ingredients.count(),
@@ -302,15 +285,11 @@ class RecipeForkTests(TestCase):
     def test_forked_recipe_detail_shows_original_recipe_link(self):
         self.client.force_login(self.other_user)
 
-        self.client.post(
-            reverse("recipes:fork", args=[self.public_recipe.pk])
-        )
+        self.client.post(reverse("recipes:fork", args=[self.public_recipe.pk]))
 
         forked_recipe = Recipe.objects.get(author=self.other_user)
 
-        response = self.client.get(
-            reverse("recipes:detail", args=[forked_recipe.pk])
-        )
+        response = self.client.get(reverse("recipes:detail", args=[forked_recipe.pk]))
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Forked from:")
@@ -319,15 +298,11 @@ class RecipeForkTests(TestCase):
     def test_forked_recipe_is_not_publicly_accessible(self):
         self.client.force_login(self.other_user)
 
-        self.client.post(
-            reverse("recipes:fork", args=[self.public_recipe.pk])
-        )
+        self.client.post(reverse("recipes:fork", args=[self.public_recipe.pk]))
 
         forked_recipe = Recipe.objects.get(author=self.other_user)
         self.client.logout()
 
-        response = self.client.get(
-            reverse("recipes:detail", args=[forked_recipe.pk])
-        )
+        response = self.client.get(reverse("recipes:detail", args=[forked_recipe.pk]))
 
         self.assertEqual(response.status_code, 404)

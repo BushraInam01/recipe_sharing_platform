@@ -26,9 +26,7 @@ class IngredientSearchTests(TestCase):
         self.potato = Ingredient.objects.create(name="Potato")
         self.egg = Ingredient.objects.create(name="Egg")
         self.eggplant = Ingredient.objects.create(name="Eggplant")
-        self.chicken_breast = Ingredient.objects.create(
-            name="Chicken Breast"
-        )
+        self.chicken_breast = Ingredient.objects.create(name="Chicken Breast")
 
         self.public_recipe = self.create_recipe(
             author=self.owner,
@@ -112,9 +110,7 @@ class IngredientSearchTests(TestCase):
         )
 
     def test_search_page_loads(self):
-        response = self.client.get(
-            reverse("search:ingredient-search")
-        )
+        response = self.client.get(reverse("search:ingredient-search"))
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "What Can I Cook?")
@@ -172,12 +168,13 @@ class IngredientSearchTests(TestCase):
         response = self.search("chicken, chicken")
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            response.context["results"].filter(
-                pk=self.public_recipe.pk
-            ).count(),
-            1,
-        )
+        matching_results = [
+            recipe
+            for recipe in response.context["results"]
+            if recipe.pk == self.public_recipe.pk
+        ]
+        self.assertEqual(len(matching_results), 1)
+
 
     def test_empty_ingredient_search_shows_validation_error(self):
         response = self.search("")
@@ -189,9 +186,7 @@ class IngredientSearchTests(TestCase):
         )
 
     def test_more_than_twenty_ingredients_are_rejected(self):
-        ingredients = ", ".join(
-            f"ingredient{i}" for i in range(21)
-        )
+        ingredients = ", ".join(f"ingredient{i}" for i in range(21))
 
         response = self.search(ingredients)
 
@@ -222,10 +217,7 @@ class IngredientSearchTests(TestCase):
     def test_search_results_do_not_include_duplicate_recipes(self):
         response = self.search("chicken, onion, tomato")
 
-        recipe_ids = [
-            recipe.pk
-            for recipe in response.context["results"]
-        ]
+        recipe_ids = [recipe.pk for recipe in response.context["results"]]
 
         self.assertEqual(
             len(recipe_ids),
@@ -235,10 +227,7 @@ class IngredientSearchTests(TestCase):
     def test_private_recipe_is_not_leaked_to_anonymous_user(self):
         response = self.search("chicken")
 
-        result_ids = [
-            recipe.pk
-            for recipe in response.context["results"]
-        ]
+        result_ids = [recipe.pk for recipe in response.context["results"]]
 
         self.assertNotIn(self.private_recipe.pk, result_ids)
         self.assertNotIn(self.other_private_recipe.pk, result_ids)
@@ -271,10 +260,7 @@ class IngredientSearchTests(TestCase):
 
         response = self.search("chicken")
 
-        result_ids = [
-            recipe.pk
-            for recipe in response.context["results"]
-        ]
+        result_ids = [recipe.pk for recipe in response.context["results"]]
 
         self.assertNotIn(self.public_recipe.pk, result_ids)
         self.assertContains(response, "Chicken Breast Roast")
@@ -324,10 +310,7 @@ class RecipeFullTextSearchTests(TestCase):
             {"query": "saffron"},
         )
 
-        result_ids = [
-            recipe.pk
-            for recipe in response.context["results"]
-        ]
+        result_ids = [recipe.pk for recipe in response.context["results"]]
 
         self.assertIn(self.active_recipe.pk, result_ids)
         self.assertNotIn(self.deleted_recipe.pk, result_ids)

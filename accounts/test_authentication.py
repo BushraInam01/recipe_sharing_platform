@@ -2,15 +2,12 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-
 User = get_user_model()
 
 
 class AuthenticationIntegrationTests(TestCase):
     def test_registration_page_loads(self):
-        response = self.client.get(
-            reverse("accounts:register")
-        )
+        response = self.client.get(reverse("accounts:register"))
 
         self.assertEqual(response.status_code, 200)
 
@@ -32,9 +29,21 @@ class AuthenticationIntegrationTests(TestCase):
             fetch_redirect_response=False,
         )
 
-        self.assertTrue(
-            User.objects.filter(email="newuser@example.com").exists()
+        self.assertTrue(User.objects.filter(email="newuser@example.com").exists())
+
+    def test_registration_normalizes_mixed_case_email(self):
+        response = self.client.post(
+            reverse("accounts:register"),
+            {
+                "email": "Alice@Example.COM",
+                "full_name": "Alice",
+                "password1": "SecureTestPassword@927!",
+                "password2": "SecureTestPassword@927!",
+            },
         )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(User.objects.filter(email="alice@example.com").exists())
 
     def test_registration_rejects_mismatched_passwords(self):
         response = self.client.post(
@@ -48,14 +57,10 @@ class AuthenticationIntegrationTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertFalse(
-            User.objects.filter(email="invalid@example.com").exists()
-        )
+        self.assertFalse(User.objects.filter(email="invalid@example.com").exists())
 
     def test_login_page_loads(self):
-        response = self.client.get(
-            reverse("accounts:login")
-        )
+        response = self.client.get(reverse("accounts:login"))
 
         self.assertEqual(response.status_code, 200)
 
@@ -76,9 +81,25 @@ class AuthenticationIntegrationTests(TestCase):
 
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.url, "/")
-        self.assertTrue(
-            self.client.session.get("_auth_user_id")
+        self.assertTrue(self.client.session.get("_auth_user_id"))
+
+    def test_user_can_login_with_uppercase_email(self):
+        User.objects.create_user(
+            email="login@example.com",
+            full_name="Login User",
+            password="SecureTestPassword@927!",
         )
+
+        response = self.client.post(
+            reverse("accounts:login"),
+            {
+                "username": "LOGIN@EXAMPLE.COM",
+                "password": "SecureTestPassword@927!",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(self.client.session.get("_auth_user_id"))
 
     def test_login_rejects_incorrect_password(self):
         User.objects.create_user(
@@ -106,9 +127,7 @@ class AuthenticationIntegrationTests(TestCase):
         )
         self.client.force_login(user)
 
-        response = self.client.get(
-            reverse("accounts:logout")
-        )
+        response = self.client.get(reverse("accounts:logout"))
 
         self.assertEqual(response.status_code, 405)
 
@@ -120,9 +139,7 @@ class AuthenticationIntegrationTests(TestCase):
         )
         self.client.force_login(user)
 
-        response = self.client.post(
-            reverse("accounts:logout")
-        )
+        response = self.client.post(reverse("accounts:logout"))
 
         self.assertEqual(response.status_code, 302)
         self.assertRedirects(

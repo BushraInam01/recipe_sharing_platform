@@ -14,14 +14,17 @@ from django.views.generic import (
     UpdateView,
 )
 
+from core.pagination import PaginatedRecipesMixin
+
 from .forms import RecipeForm, RecipeIngredientFormSet, RecipeStepFormSet
 from .models import (
-    Ingredient,
     Recipe,
     RecipeIngredient,
     RecipeStep,
     SavedRecipe,
 )
+from .selectors import get_visible_ingredients
+
 
 def save_recipe_steps(step_formset, recipe):
     """Save validated steps in their submitted numbered order."""
@@ -40,9 +43,7 @@ def save_recipe_steps(step_formset, recipe):
         step_number = cleaned_data.get("step_number")
 
         if instruction and step_number is not None:
-            ordered_steps.append(
-                (step_number, index, instruction)
-            )
+            ordered_steps.append((step_number, index, instruction))
 
     ordered_steps.sort(key=lambda item: (item[0], item[1]))
 
@@ -63,15 +64,14 @@ def save_recipe_steps(step_formset, recipe):
     )
 
 
-class RecipeListView(ListView):
+class RecipeListView(PaginatedRecipesMixin, ListView):
     model = Recipe
     template_name = "recipes/recipe_list.html"
     context_object_name = "recipes"
 
     def get_queryset(self):
         return (
-            Recipe.objects
-            .filter(
+            Recipe.objects.filter(
                 visibility=Recipe.Visibility.PUBLIC,
                 deleted_at__isnull=True,
             )
@@ -109,7 +109,9 @@ class RecipeCreateView(LoginRequiredMixin, CreateView):
             )
 
         context["available_ingredients"] = (
-            Ingredient.objects.order_by("name").values_list("name", flat=True)
+            get_visible_ingredients(self.request.user)
+            .order_by("name")
+            .values_list("name", flat=True)
         )
         context["is_edit"] = False
         return context
@@ -169,7 +171,9 @@ class RecipeUpdateView(LoginRequiredMixin, UpdateView):
             )
 
         context["available_ingredients"] = (
-            Ingredient.objects.order_by("name").values_list("name", flat=True)
+            get_visible_ingredients(self.request.user)
+            .order_by("name")
+            .values_list("name", flat=True)
         )
         context["is_edit"] = True
         return context
@@ -220,7 +224,7 @@ class RecipeDeleteView(LoginRequiredMixin, DeleteView):
         return redirect(self.success_url)
 
 
-class MyRecipesView(LoginRequiredMixin, ListView):
+class MyRecipesView(LoginRequiredMixin, PaginatedRecipesMixin, ListView):
     model = Recipe
     template_name = "recipes/my_recipes.html"
     context_object_name = "recipes"
@@ -228,8 +232,7 @@ class MyRecipesView(LoginRequiredMixin, ListView):
 
     def get_queryset(self):
         return (
-            Recipe.objects
-            .filter(
+            Recipe.objects.filter(
                 author=self.request.user,
                 deleted_at__isnull=True,
             )
@@ -245,16 +248,14 @@ class RecipeDetailView(DetailView):
 
     def get_queryset(self):
         queryset = (
-            Recipe.objects
-            .filter(deleted_at__isnull=True)
+            Recipe.objects.filter(deleted_at__isnull=True)
             .select_related("author", "parent_recipe", "parent_recipe__author")
             .prefetch_related("recipe_ingredients__ingredient", "steps")
         )
 
         if self.request.user.is_authenticated:
             return queryset.filter(
-                Q(visibility=Recipe.Visibility.PUBLIC)
-                | Q(author=self.request.user)
+                Q(visibility=Recipe.Visibility.PUBLIC) | Q(author=self.request.user)
             )
 
         return queryset.filter(visibility=Recipe.Visibility.PUBLIC)
@@ -266,11 +267,15 @@ class RecipeDetailView(DetailView):
 
         parent_recipe = self.object.parent_recipe
 
-        if parent_recipe and parent_recipe.deleted_at is None and (
-            parent_recipe.visibility == Recipe.Visibility.PUBLIC
-            or (
-                self.request.user.is_authenticated
-                and parent_recipe.author_id == self.request.user.id
+        if (
+            parent_recipe
+            and parent_recipe.deleted_at is None
+            and (
+                parent_recipe.visibility == Recipe.Visibility.PUBLIC
+                or (
+                    self.request.user.is_authenticated
+                    and parent_recipe.author_id == self.request.user.id
+                )
             )
         ):
             context["visible_parent_recipe"] = parent_recipe
@@ -291,10 +296,7 @@ class SaveRecipeView(LoginRequiredMixin, View):
         recipe = get_object_or_404(
             Recipe.objects.filter(
                 deleted_at__isnull=True,
-            ).filter(
-                Q(visibility=Recipe.Visibility.PUBLIC)
-                | Q(author=request.user)
-            ),
+            ).filter(Q(visibility=Recipe.Visibility.PUBLIC) | Q(author=request.user)),
             pk=pk,
         )
 
@@ -326,13 +328,20 @@ class UnsaveRecipeView(LoginRequiredMixin, View):
 
         messages.success(request, "Recipe removed from your saved recipes.")
 
-        if recipe.deleted_at is not None:
+        # The recipe may have been deleted or made private since it was
+        # saved; its page would be a 404 now, so go back to the saved list.
+        can_still_view = recipe.deleted_at is None and (
+            recipe.visibility == Recipe.Visibility.PUBLIC
+            or recipe.author_id == request.user.pk
+        )
+
+        if not can_still_view:
             return redirect("recipes:saved")
 
         return redirect("recipes:detail", pk=recipe.pk)
 
 
-class SavedRecipesView(LoginRequiredMixin, ListView):
+class SavedRecipesView(LoginRequiredMixin, PaginatedRecipesMixin, ListView):
     model = SavedRecipe
     template_name = "recipes/saved_recipes.html"
     context_object_name = "saved_recipes"
@@ -340,8 +349,7 @@ class SavedRecipesView(LoginRequiredMixin, ListView):
 
     def get_queryset(self):
         return (
-            SavedRecipe.objects
-            .filter(
+            SavedRecipe.objects.filter(
                 user=self.request.user,
                 recipe__deleted_at__isnull=True,
             )
@@ -364,10 +372,7 @@ class ForkRecipeView(LoginRequiredMixin, View):
         source_recipe = get_object_or_404(
             Recipe.objects.filter(
                 deleted_at__isnull=True,
-            ).filter(
-                Q(visibility=Recipe.Visibility.PUBLIC)
-                | Q(author=request.user)
-            ),
+            ).filter(Q(visibility=Recipe.Visibility.PUBLIC) | Q(author=request.user)),
             pk=pk,
         )
 

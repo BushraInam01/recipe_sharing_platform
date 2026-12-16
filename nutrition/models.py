@@ -60,8 +60,7 @@ class NutritionRecord(models.Model):
                 name="nutrition_calories_nonnegative",
             ),
             models.CheckConstraint(
-                condition=Q(protein_per_100g__isnull=True)
-                | Q(protein_per_100g__gte=0),
+                condition=Q(protein_per_100g__isnull=True) | Q(protein_per_100g__gte=0),
                 name="nutrition_protein_nonnegative",
             ),
             models.CheckConstraint(
@@ -70,8 +69,7 @@ class NutritionRecord(models.Model):
                 name="nutrition_carbs_nonnegative",
             ),
             models.CheckConstraint(
-                condition=Q(fat_per_100g__isnull=True)
-                | Q(fat_per_100g__gte=0),
+                condition=Q(fat_per_100g__isnull=True) | Q(fat_per_100g__gte=0),
                 name="nutrition_fat_nonnegative",
             ),
         ]

@@ -8,8 +8,8 @@ from .views import (
     RecipeDetailView,
     RecipeListView,
     RecipeUpdateView,
-    SaveRecipeView,
     SavedRecipesView,
+    SaveRecipeView,
     UnsaveRecipeView,
 )
 
